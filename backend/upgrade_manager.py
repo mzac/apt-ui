@@ -191,7 +191,8 @@ async def _run_hook(server: Server, hook, send_fn) -> int:
             if send_fn:
                 await send_fn({"type": "output", "data": f"  http hook '{hook.name}' failed: {exc}\n"})
             return 1
-    hr = await run_command_stream(server, hook.command, send_fn, timeout=600)
+    # A person's own script: keep the host's locale (nothing parses its output).
+    hr = await run_command_stream(server, hook.command, send_fn, timeout=600, c_locale=False)
     return hr.exit_code
 
 
