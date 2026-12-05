@@ -277,6 +277,9 @@ export default function Dashboard() {
   // Moves are relative to the neighbour the admin can *see* (filters and group
   // view hide some servers), then saved as the full fleet order.
   const canReorder = sortBy === 'custom' && !!user?.is_admin
+  // Saves run one after another, so quick successive clicks can't land out of
+  // order and leave an older order saved over a newer one.
+  const orderSaveChain = useRef<Promise<void>>(Promise.resolve())
   async function handleMove(id: number, dir: -1 | 1, visible: Server[]) {
     const idx = visible.findIndex(s => s.id === id)
     const neighbour = visible[idx + dir]
@@ -286,12 +289,15 @@ export default function Dashboard() {
     order.splice(at, 0, id)
     const pos = new Map(order.map((sid, i) => [sid, i + 1]))
     setServerList(list => list.map(s => ({ ...s, sort_order: pos.get(s.id) ?? s.sort_order })))
-    try {
-      await serversApi.setOrder(order)
-    } catch (err) {
-      toast.error(`Could not save the order: ${(err as Error)?.message || 'unknown error'}`)
-      load()
-    }
+    orderSaveChain.current = orderSaveChain.current.then(async () => {
+      try {
+        await serversApi.setOrder(order)
+      } catch (err) {
+        toast.error(`Could not save the order: ${(err as Error)?.message || 'unknown error'}`)
+        load()
+      }
+    })
+    await orderSaveChain.current
   }
   function moveProps(s: Server, visible: Server[]) {
     if (!canReorder) return {}

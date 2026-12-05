@@ -2349,7 +2349,9 @@ function CommandsTab({ serverId }: { serverId: number }) {
         <p>
           The <span className="font-mono">sudo $(…)</span> part checks whether sudo lets apt-ui set
           <span className="font-mono"> DEBIAN_FRONTEND</span> and leaves it out when it doesn't.
-          Conffile policy: <span className="font-mono text-text-primary">{data.conffile_action}</span> (Settings → Schedule).
+          Conffile policy: <span className="font-mono text-text-primary">{data.conffile_action}</span> (Settings → Schedule)
+          for scheduled upgrades and selected-package upgrades; the Upgrade buttons use
+          <span className="font-mono text-text-primary"> {data.manual_conffile_action}</span>.
           Every command that actually ran is recorded under History → SSH Audit Log, and pre/post-upgrade hooks are under Settings → Hooks.
         </p>
       </div>
