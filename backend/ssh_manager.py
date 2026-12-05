@@ -96,6 +96,22 @@ def apt_prefix(server: "Server", binary: str = "apt-get") -> str:
     return f"sudo $({probe} && echo {DEBIAN_FRONTEND}) "
 
 
+# apt, dpkg and coreutils translate their output, and apt-ui parses that output
+# (`[upgradable from: …]`, "The following NEW packages…", dpkg's conffile-prompt
+# error, …). A host with LANG=de_DE.UTF-8 printed `[aktualisierbar von: …]`, the
+# parser matched nothing and the check reported "No pending updates" (issue #108).
+# LC_ALL=C overrides LANG/LC_* and makes gettext ignore LANGUAGE. It survives
+# `sudo` with env_reset because LC_* are in sudo's built-in env_check list (kept
+# when the value contains no '/' or '%'), so no SETENV tag is needed.
+# `export` rather than a `VAR=… cmd` assignment, so it covers every command of a
+# compound line (`a && b`, `$(probe)`, pipes).
+C_LOCALE_PREFIX = "export LC_ALL=C; "
+
+
+def _localized(command: str, c_locale: bool) -> str:
+    return C_LOCALE_PREFIX + command if c_locale else command
+
+
 @dataclass
 class CommandResult:
     stdout: str
@@ -172,9 +188,15 @@ async def run_command(
     server: "Server",
     command: str,
     timeout: int = 60,
+    c_locale: bool = True,
 ) -> CommandResult:
     """
     Open a fresh SSH connection, run *command*, return a CommandResult.
+
+    *command* runs under LC_ALL=C (see C_LOCALE_PREFIX) so its output is the
+    untranslated text apt-ui's parsers expect. Pass ``c_locale=False`` only for
+    a command written by a person whose output nobody parses (hooks, the fleet
+    command runner), so it keeps the host's own locale.
 
     Never raises — connection errors are captured as a non-zero exit_code
     with the error text in stderr.
@@ -188,7 +210,7 @@ async def run_command(
                 # stdin=DEVNULL: nothing can answer an interactive prompt over
                 # this channel, so hand it EOF — dpkg/debconf then fail (or take
                 # the default) at once instead of hanging until the timeout.
-                conn.run(command, check=False, stdin=asyncssh.DEVNULL),
+                conn.run(_localized(command, c_locale), check=False, stdin=asyncssh.DEVNULL),
                 timeout=timeout,
             )
         cr = CommandResult(
@@ -245,9 +267,12 @@ async def run_command_stream(
     command: str,
     send_fn,
     timeout: int = 3600,
+    c_locale: bool = True,
 ) -> CommandResult:
     """
     Run *command* and stream stdout/stderr over a WebSocket in real time.
+
+    Runs under LC_ALL=C unless ``c_locale=False`` — see run_command().
 
     *send_fn* is an async callable that accepts a JSON-serialisable dict,
     e.g.:  await send_fn({"type": "output", "data": line})
@@ -269,7 +294,7 @@ async def run_command_stream(
     try:
         async with asyncssh.connect(**_connect_options(server)) as conn:
             async with conn.create_process(
-                command,
+                _localized(command, c_locale),
                 stderr=asyncssh.STDOUT,  # merge stderr into stdout for terminal feel
                 # No one can type into this stream. An open-but-silent stdin made
                 # an unexpected prompt (e.g. dpkg's conffile question, issue #83)

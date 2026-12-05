@@ -152,6 +152,11 @@ class LatestCheckOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class ServerOrderUpdate(BaseModel):
+    """New manual dashboard order (issue #110): server ids, first to last."""
+    server_ids: list[int]
+
+
 class ServerOut(BaseModel):
     id: int
     name: str
@@ -165,6 +170,7 @@ class ServerOut(BaseModel):
     os_info: Optional[str] = None
     tags: list[TagOut] = []
     is_enabled: bool
+    sort_order: int = 0               # manual dashboard order (issue #110)
     ssh_key_configured: bool = False  # true if a per-server encrypted key is stored
     created_at: UtcDateTime
     updated_at: UtcDateTime
@@ -254,7 +260,8 @@ class PackageSearchResult(BaseModel):
 class UpgradeRequest(BaseModel):
     action: Literal["upgrade", "dist-upgrade"] = "upgrade"
     allow_phased: bool = False
-    conffile_action: str = "confdef_confold"  # "confdef_confold" | "confold" | "confnew"
+    # "confdef_confold" | "confold" | "confnew"; unset → the configured policy
+    conffile_action: Optional[str] = None
     reboot_if_required: bool = False  # auto-reboot after successful upgrade if /var/run/reboot-required exists
 
 

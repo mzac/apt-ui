@@ -58,6 +58,7 @@ export interface Server {
   os_info: string | null
   tags: Tag[]
   is_enabled: boolean
+  sort_order: number  // manual dashboard order, shared by all users (issue #110)
   ssh_key_configured: boolean
   created_at: string
   updated_at: string

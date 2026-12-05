@@ -27,8 +27,13 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 # Matches: name/repo[,repo...] version arch [upgradable from: old_ver] [(phased%)]
+# Commands run under LC_ALL=C (ssh_manager.C_LOCALE_PREFIX), but the bracket
+# label is matched loosely anyway — `[aktualisierbar von: …]`, `[pouvant être mis
+# à jour depuis : …]` — so a host where the locale override doesn't take still
+# lists its updates instead of silently reporting none (issue #108). The label
+# never contains ':'; the version after it may (epochs: `1:2.3-4`).
 _APT_LINE_RE = re.compile(
-    r"^(?P<name>[^/]+)/(?P<repos>\S+)\s+(?P<new_ver>\S+)\s+\S+\s+\[upgradable from:\s+(?P<old_ver>[^\]]+)\]"
+    r"^(?P<name>[^/]+)/(?P<repos>\S+)\s+(?P<new_ver>\S+)\s+\S+\s+\[[^\]:]+:\s*(?P<old_ver>[^\]]+)\]"
     r"(?:\s+\((?P<phased>\d+)%\))?"
 )
 
@@ -444,6 +449,25 @@ def _summarize_apt_update_failure(result) -> str:
     )
 
 
+def check_commands(server: Server) -> dict[str, str]:
+    """The commands an update check runs on *server*, keyed by step.
+
+    check_server() runs exactly these strings, and the server page's read-only
+    "Commands" preview (issue #110) shows them, so the two can't drift apart.
+    """
+    sudo = sudo_prefix(server)
+    return {
+        "apt_update": f"{sudo}apt-get update -q 2>&1",
+        "list_upgradable": "apt list --upgradable 2>/dev/null",
+        "held": "apt-mark showhold 2>/dev/null",
+        "reboot_required": "test -f /var/run/reboot-required && echo yes || echo no",
+        "autoremove_dry_run": f"{sudo}apt-get --dry-run autoremove 2>/dev/null",
+        # dist-upgrade dry-run: detects both NEW packages (e.g. new kernel version)
+        # and packages that apt-get upgrade leaves "kept back" (new dependencies).
+        "dist_upgrade_dry_run": f"{apt_prefix(server)}apt-get dist-upgrade --dry-run 2>/dev/null",
+    }
+
+
 async def check_server(
     server: Server,
     db: AsyncSession,
@@ -465,6 +489,7 @@ async def check_server(
     )
 
     stats_task = _gather_stats(server)
+    cmds = check_commands(server)
 
     if skip_apt_update:
         # Skip apt-get update — just gather stats, then query the local cache
@@ -474,11 +499,7 @@ async def check_server(
         apt_update_result = CommandResult(stdout="", stderr="", exit_code=0, success=True)
     else:
         # Run apt update concurrently with stats collection
-        apt_update_task = run_command(
-            server,
-            sudo_prefix(server) + "apt-get update -q 2>&1",
-            timeout=120,
-        )
+        apt_update_task = run_command(server, cmds["apt_update"], timeout=120)
         apt_update_result, stats = await asyncio.gather(apt_update_task, stats_task)
 
     if not apt_update_result.success and apt_update_result.exit_code == 255:
@@ -506,21 +527,13 @@ async def check_server(
     if not apt_update_result.success:
         warnings.append(_summarize_apt_update_failure(apt_update_result))
 
-    sudo = sudo_prefix(server)
-
     # Parallel: list upgradable, held packages, reboot required, autoremove dry-run,
     # and upgrade dry-run (to detect new packages pulled in as dependencies, e.g. new kernels)
-    list_task = run_command(server, "apt list --upgradable 2>/dev/null", timeout=60)
-    held_task = run_command(server, "apt-mark showhold 2>/dev/null", timeout=30)
-    reboot_task = run_command(server, "test -f /var/run/reboot-required && echo yes || echo no", timeout=10)
-    autoremove_task = run_command(server, f"{sudo}apt-get --dry-run autoremove 2>/dev/null", timeout=60)
-    # dist-upgrade dry-run: detects both NEW packages (e.g. new kernel version) and
-    # packages that apt-get upgrade leaves "kept back" because they have new dependencies.
-    upgrade_dry_task = run_command(
-        server,
-        f"{apt_prefix(server)}apt-get dist-upgrade --dry-run 2>/dev/null",
-        timeout=60,
-    )
+    list_task = run_command(server, cmds["list_upgradable"], timeout=60)
+    held_task = run_command(server, cmds["held"], timeout=30)
+    reboot_task = run_command(server, cmds["reboot_required"], timeout=10)
+    autoremove_task = run_command(server, cmds["autoremove_dry_run"], timeout=60)
+    upgrade_dry_task = run_command(server, cmds["dist_upgrade_dry_run"], timeout=60)
 
     list_result, held_result, reboot_result, autoremove_result, upgrade_dry_result = await asyncio.gather(
         list_task, held_task, reboot_task, autoremove_task, upgrade_dry_task

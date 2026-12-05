@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import ContainerBadge from '@/components/ContainerBadge'
 import { useParams, Link, useLocation } from 'react-router-dom'
 import { servers as serversApi, groups as groupsApi, tags as tagsApi, config as configApi } from '@/api/client'
-import type { DpkgLogEntry, AptRepoFile } from '@/api/client'
+import type { DpkgLogEntry, AptRepoFile, ServerCommands } from '@/api/client'
 import type { Server, PackageInfo, UpdateHistory, ServerGroup, Tag } from '@/types'
 import { useJobStore } from '@/hooks/useJobStore'
 import { confirmDialog } from '@/hooks/useConfirm'
@@ -70,7 +70,7 @@ function abnormalCloseMessage(ev?: CloseEvent): string {
   return `Connection closed before the run finished${code} — it may still be running on the server.`
 }
 
-const TABS = ['Packages', 'Upgrade', 'Apt Repos', 'Health', 'History', 'dpkg Log', 'Stats', 'Shell'] as const
+const TABS = ['Packages', 'Upgrade', 'Apt Repos', 'Health', 'History', 'dpkg Log', 'Stats', 'Commands', 'Shell'] as const
 type Tab = typeof TABS[number]
 
 export default function ServerDetail() {
@@ -434,6 +434,7 @@ export default function ServerDetail() {
       {effectiveTab === 'dpkg Log' && <DpkgLogTab serverId={serverId} />}
       {effectiveTab === 'Apt Repos' && <AptReposTab serverId={serverId} />}
       {effectiveTab === 'Health' && <HealthTab serverId={serverId} />}
+      {effectiveTab === 'Commands' && <CommandsTab serverId={serverId} />}
     </div>
   )
 }
@@ -2289,6 +2290,94 @@ function HistoryTab({ serverId }: { serverId: number }) {
 const STATS_PAGE_SIZE = 20      // matches the history endpoint's default per_page
 const STATS_MAX_PAGES = 3       // up to 60 runs scanned for 30 successful ones
 const STATS_POINTS = 30
+
+// ---------------------------------------------------------------------------
+// Commands tab (issue #110) — read-only: what apt-ui runs on this host
+// ---------------------------------------------------------------------------
+
+function CopyText({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false)
+  async function copy() {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text)
+      } else {
+        const ta = document.createElement('textarea')
+        ta.value = text
+        ta.style.position = 'fixed'
+        ta.style.opacity = '0'
+        document.body.appendChild(ta)
+        ta.select()
+        document.execCommand('copy')
+        document.body.removeChild(ta)
+      }
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    } catch {
+      toast.error('Could not copy to the clipboard')
+    }
+  }
+  return (
+    <button type="button" onClick={copy} className="btn-secondary text-xs py-0.5 px-2 shrink-0" title="Copy command">
+      {copied ? 'Copied' : 'Copy'}
+    </button>
+  )
+}
+
+function CommandsTab({ serverId }: { serverId: number }) {
+  const [data, setData] = useState<ServerCommands | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    setError(null)
+    serversApi.commands(serverId)
+      .then(d => { if (!cancelled) setData(d) })
+      .catch(err => { if (!cancelled) setError((err as Error)?.message || 'Failed to load commands') })
+    return () => { cancelled = true }
+  }, [serverId])
+
+  if (error) return <div className="card p-4 text-sm text-red font-mono">{error}</div>
+  if (!data) return <div className="card p-4 text-sm text-text-muted">Loading…</div>
+
+  return (
+    <div className="space-y-4">
+      <div className="card p-4 space-y-1 text-xs text-text-muted">
+        <p>
+          The exact shell commands apt-ui runs on this server, built by the same code that runs them.
+          This page is read-only. You can copy a command to try it yourself over SSH
+          (<span className="font-mono text-text-primary">{data.connection}</span>).
+        </p>
+        <p>
+          The <span className="font-mono">sudo $(…)</span> part checks whether sudo lets apt-ui set
+          <span className="font-mono"> DEBIAN_FRONTEND</span> and leaves it out when it doesn't.
+          Conffile policy: <span className="font-mono text-text-primary">{data.conffile_action}</span> (Settings → Schedule).
+          Each command runs after <span className="font-mono text-text-primary">{data.locale_prefix}</span>,
+          so apt's output is in English whatever the host's language.
+          Every command that actually ran is recorded under History → SSH Audit Log, and pre/post-upgrade hooks are under Settings → Hooks.
+        </p>
+      </div>
+      {data.sections.map(sec => (
+        <div key={sec.title} className="card p-4 space-y-3">
+          <div>
+            <h3 className="text-sm font-medium text-text-primary">{sec.title}</h3>
+            {sec.description && <p className="text-xs text-text-muted mt-0.5">{sec.description}</p>}
+          </div>
+          {sec.commands.map(c => (
+            <div key={c.label} className="space-y-1">
+              <div className="text-xs text-text-muted">{c.label}</div>
+              <div className="flex items-start gap-2">
+                <pre className="flex-1 min-w-0 bg-surface-2 rounded px-2 py-1.5 text-xs font-mono text-text-primary whitespace-pre-wrap break-all">{c.command}</pre>
+                <CopyText text={c.command} />
+              </div>
+              {c.note && <div className="text-xs text-text-muted">{c.note}</div>}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
 
 function StatsTab({ serverId }: { serverId: number }) {
   const [data, setData] = useState<{ date: string; packages: number; security: number }[]>([])

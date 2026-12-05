@@ -25,7 +25,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
 from backend.models import Server, UpdateCheck, UpdateHistory, ScheduleConfig
-from backend.ssh_manager import apt_prefix, conffile_opts, run_command, run_command_stream, sudo_prefix
+from backend.ssh_manager import (
+    CONFFILE_OPTS, DEFAULT_CONFFILE_ACTION, apt_prefix, conffile_opts, run_command,
+    run_command_stream, sudo_prefix,
+)
 from backend.update_checker import check_server
 from backend.actor import get_actor
 
@@ -191,7 +194,8 @@ async def _run_hook(server: Server, hook, send_fn) -> int:
             if send_fn:
                 await send_fn({"type": "output", "data": f"  http hook '{hook.name}' failed: {exc}\n"})
             return 1
-    hr = await run_command_stream(server, hook.command, send_fn, timeout=600)
+    # A person's own script: keep the host's locale (nothing parses its output).
+    hr = await run_command_stream(server, hook.command, send_fn, timeout=600, c_locale=False)
     return hr.exit_code
 
 
@@ -224,6 +228,48 @@ def _build_upgrade_command(server, action: str, allow_phased: bool, conffile_act
     if allow_phased:
         base += " -o APT::Get::Always-Include-Phased-Updates=true"
     return base
+
+
+async def resolve_conffile_action(db: AsyncSession, requested: str | None) -> str:
+    """The conffile policy an upgrade should use: *requested* if it is a known
+    policy, else the one configured in Settings → Schedule, else the default.
+
+    The manual Upgrade / Upgrade All buttons, the REST endpoints and /api/v1
+    send no policy, and used to fall back to the built-in default while the
+    scheduled auto-upgrade honoured the setting — so with `confnew`
+    configured, a manual upgrade kept modified config files that the
+    scheduled one replaced. Resolving it here gives every path the setting.
+    """
+    if requested in CONFFILE_OPTS:
+        return requested
+    cfg = (await db.execute(select(ScheduleConfig).where(ScheduleConfig.id == 1))).scalar_one_or_none()
+    configured = cfg.conffile_action if cfg else None
+    return configured if configured in CONFFILE_OPTS else DEFAULT_CONFFILE_ACTION
+
+
+# The builders below are shared by the code that runs a command and the
+# read-only "Commands" preview on the server page (issue #110), so the preview
+# always shows what would really run. Package names are validated here; only
+# the preview passes `_placeholder=True` to print a "<package> …" stand-in.
+
+def build_selective_command(server, packages: list[str], allow_phased: bool = False,
+                            conffile_action: str = "confdef_confold", *,
+                            _placeholder: bool = False) -> str:
+    """`apt-get install --only-upgrade` for *packages*."""
+    pkg_list = "<package> …" if _placeholder else " ".join(_validate_package_names(packages))
+    cmd = f"{apt_prefix(server)}apt-get install --only-upgrade -y {conffile_opts(conffile_action)} {pkg_list}"
+    if allow_phased:
+        cmd += " -o APT::Get::Always-Include-Phased-Updates=true"
+    return cmd
+
+
+def build_autoremove_command(server, packages: list[str] | None = None, *,
+                             _placeholder: bool = False) -> str:
+    """`apt-get autoremove`, or `apt-get remove` of the given *packages*."""
+    if packages or _placeholder:
+        pkg_list = "<package> …" if _placeholder else " ".join(_validate_package_names(packages))
+        return f"{apt_prefix(server)}apt-get remove -y {conffile_opts()} {pkg_list}"
+    return f"{apt_prefix(server)}apt-get autoremove -y {conffile_opts()}"
 
 
 async def _skip_if_readonly_root(
@@ -266,7 +312,7 @@ async def upgrade_server(
     db: AsyncSession,
     action: str = "upgrade",
     allow_phased: bool = False,
-    conffile_action: str = "confdef_confold",
+    conffile_action: str | None = None,  # None → the configured policy
     initiated_by: str | None = None,
     send_fn=None,
     skip_notify: bool = False,
@@ -280,6 +326,7 @@ async def upgrade_server(
     Always creates an UpdateHistory record.
     """
     validate_upgrade_action(action)
+    conffile_action = await resolve_conffile_action(db, conffile_action)
     skipped = await _skip_if_readonly_root(server, db, action, allow_phased, initiated_by, send_fn)
     if skipped is not None:
         return skipped
@@ -498,7 +545,7 @@ async def upgrade_packages_selective(
     initiated_by: str | None = None,
     send_fn=None,
     run_apt_update: bool = False,
-    conffile_action: str = "confdef_confold",
+    conffile_action: str | None = None,  # None → the configured policy
 ) -> UpdateHistory:
     """
     Upgrade only the specified *packages* using apt-get install --only-upgrade.
@@ -508,6 +555,7 @@ async def upgrade_packages_selective(
         raise ValueError("No packages specified")
     # Validate package names to prevent shell injection (CWE-78)
     _validate_package_names(packages)
+    conffile_action = await resolve_conffile_action(db, conffile_action)
 
     skipped = await _skip_if_readonly_root(server, db, "selective", allow_phased, initiated_by, send_fn)
     if skipped is not None:
@@ -562,10 +610,7 @@ async def upgrade_packages_selective(
                     if update_result.exit_code == 255:
                         raise RuntimeError(update_result.stderr or "SSH connection failed")
 
-                pkg_list = " ".join(packages)
-                cmd = f"{apt_prefix(server)}apt-get install --only-upgrade -y {conffile_opts(conffile_action)} {pkg_list}"
-                if allow_phased:
-                    cmd += " -o APT::Get::Always-Include-Phased-Updates=true"
+                cmd = build_selective_command(server, packages, allow_phased, conffile_action)
 
                 if send_fn:
                     await send_fn({"type": "status", "data": "running_upgrade"})
@@ -695,11 +740,7 @@ async def run_autoremove(
                 if send_fn:
                     await send_fn({"type": "status", "data": "running_autoremove"})
 
-                if packages:
-                    pkg_list = " ".join(packages)
-                    cmd = f"{apt_prefix(server)}apt-get remove -y {conffile_opts()} {pkg_list}"
-                else:
-                    cmd = f"{apt_prefix(server)}apt-get autoremove -y {conffile_opts()}"
+                cmd = build_autoremove_command(server, packages)
 
                 result = await run_command_stream(server, cmd, _send, timeout=600)
 
