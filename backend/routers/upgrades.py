@@ -825,7 +825,7 @@ async def ws_upgrade(websocket: WebSocket, server_id: int):
             await websocket.close()
             return
         allow_phased = params.get("allow_phased", False)
-        conffile_action = params.get("conffile_action", "confdef_confold")
+        conffile_action = params.get("conffile_action")  # None → configured policy (upgrade_manager)
         reboot_if_required = params.get("reboot_if_required", False)
         override_window = bool(params.get("override_window", False))
         # "Queue for next window opening" (issue #62) — opt-in, default False so
@@ -1025,7 +1025,7 @@ async def ws_upgrade_all(websocket: WebSocket):
             await websocket.close()
             return
         allow_phased = params.get("allow_phased", False)
-        conffile_action = params.get("conffile_action", "confdef_confold")
+        conffile_action = params.get("conffile_action")  # None → configured policy (upgrade_manager)
         reboot_if_required = params.get("reboot_if_required", False)
         # Optional explicit target set (e.g. the dashboard's active filter). When omitted
         # we fall back to every enabled server, preserving the original behaviour.

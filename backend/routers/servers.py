@@ -8,7 +8,7 @@ import time
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select, delete
+from sqlalchemy import select, delete, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.actor import set_actor
@@ -20,7 +20,7 @@ from backend.models import (
     UpdateCheck, User,
 )
 from backend.schemas import (
-    CheckAllProgress, GroupRef, ServerCreate, ServerOut, ServerUpdate,
+    CheckAllProgress, GroupRef, ServerCreate, ServerOrderUpdate, ServerOut, ServerUpdate,
     LatestCheckOut, TagOut,
 )
 from backend.ssh_manager import apt_prefix, conffile_opts, test_connection, run_command, sudo_prefix
@@ -267,6 +267,7 @@ async def _build_server_out(
         os_info=server.os_info,
         tags=tags,
         is_enabled=server.is_enabled,
+        sort_order=server.sort_order or 0,
         ssh_key_configured=bool(server.ssh_private_key_enc),
         created_at=server.created_at,
         updated_at=server.updated_at,
@@ -424,6 +425,38 @@ async def list_servers(
     return out
 
 
+@router.put("/order")
+async def set_server_order(
+    body: ServerOrderUpdate,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    """Save the manual dashboard order (issue #110) — one order for every user.
+
+    *server_ids* is the new order, first to last. Servers it leaves out keep
+    their relative order after the listed ones, so a client that only knows
+    part of the fleet can't scramble the rest. Declared before
+    `PUT /{server_id}` so "order" is never parsed as a server id.
+    """
+    if len(set(body.server_ids)) != len(body.server_ids):
+        raise HTTPException(status_code=400, detail="Duplicate server id in order")
+    rows = (await db.execute(select(Server))).scalars().all()
+    by_id = {s.id: s for s in rows}
+    unknown = [i for i in body.server_ids if i not in by_id]
+    if unknown:
+        raise HTTPException(status_code=400, detail=f"Unknown server id(s): {unknown[:5]}")
+    listed = set(body.server_ids)
+    rest = sorted(
+        (s for s in rows if s.id not in listed),
+        key=lambda s: (s.sort_order or 0, s.name.lower(), s.id),
+    )
+    ordered = [by_id[i] for i in body.server_ids] + rest
+    for pos, s in enumerate(ordered, start=1):
+        s.sort_order = pos
+    await db.commit()
+    return {"success": True, "count": len(ordered)}
+
+
 @router.post("", response_model=ServerOut, status_code=201)
 async def create_server(
     body: ServerCreate,
@@ -456,6 +489,8 @@ async def create_server(
         group_id=body.group_id,
         ssh_private_key_enc=ssh_key_enc,
         notes=body.notes,
+        # New servers go to the end of the manual order (issue #110)
+        sort_order=((await db.execute(select(func.max(Server.sort_order)))).scalar() or 0) + 1,
         created_at=datetime.utcnow(),
         updated_at=datetime.utcnow(),
     )
@@ -652,6 +687,80 @@ async def clear_server_ssh_key(
     server.ssh_private_key_enc = None
     server.updated_at = datetime.utcnow()
     await db.commit()
+
+
+@router.get("/{server_id}/commands")
+async def server_commands(
+    server_id: int,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(get_current_user),
+):
+    """Read-only preview of the shell commands apt-ui runs on this server (issue #110).
+
+    Built by the same functions the real code paths call, so it can't drift
+    from what actually runs. Nothing here is editable or executable.
+    """
+    from backend.ssh_manager import C_LOCALE_PREFIX
+    from backend.update_checker import check_commands
+    from backend.upgrade_manager import (
+        _build_upgrade_command, build_autoremove_command, build_selective_command,
+        resolve_conffile_action,
+    )
+
+    server = await _get_server_or_404(server_id, db)
+    # The same resolution every upgrade path uses (buttons, Upgrade All,
+    # scheduled, rollouts, /api/v1), so the preview shows the real policy.
+    conffile_action = await resolve_conffile_action(db, None)
+    sudo = sudo_prefix(server)
+    check = check_commands(server)
+    phased = " -o APT::Get::Always-Include-Phased-Updates=true"
+
+    def cmd(label: str, command: str, note: str | None = None) -> dict:
+        return {"label": label, "command": command, "note": note}
+
+    return {
+        "connection": f"ssh -p {server.ssh_port} {server.username}@{server.hostname}",
+        "conffile_action": conffile_action,
+        # Prepended by run_command / run_command_stream to every command below (issue #108).
+        "locale_prefix": C_LOCALE_PREFIX.strip(),
+        "sections": [
+            {
+                "title": "Update check",
+                "description": "Run by Check / Check All and the scheduled check. "
+                               "Refresh skips the first step and reads the package lists already on the host.",
+                "commands": [
+                    cmd("Refresh package lists", check["apt_update"]),
+                    cmd("List upgradable packages", check["list_upgradable"]),
+                    cmd("New and kept-back packages", check["dist_upgrade_dry_run"]),
+                    cmd("Held packages", check["held"]),
+                    cmd("Autoremovable packages", check["autoremove_dry_run"]),
+                    cmd("Reboot required?", check["reboot_required"]),
+                ],
+            },
+            {
+                "title": "Upgrade",
+                "description": "Upgrade buttons, Upgrade All and the scheduled auto-upgrade. "
+                               "When \"run apt-get update first\" is on, the refresh step above runs before it.",
+                "commands": [
+                    cmd("Upgrade", _build_upgrade_command(server, "upgrade", False, conffile_action)),
+                    cmd("Dist-upgrade", _build_upgrade_command(server, "dist-upgrade", False, conffile_action)),
+                    cmd("Upgrade selected packages",
+                        build_selective_command(server, [], False, conffile_action, _placeholder=True)),
+                    cmd("Include phased updates", phased.strip(),
+                        "Appended to the commands above when phased updates are allowed."),
+                ],
+            },
+            {
+                "title": "Cleanup and reboot",
+                "description": None,
+                "commands": [
+                    cmd("Autoremove", build_autoremove_command(server)),
+                    cmd("Remove selected packages", build_autoremove_command(server, _placeholder=True)),
+                    cmd("Reboot", f"{sudo}reboot"),
+                ],
+            },
+        ],
+    }
 
 
 @router.post("/{server_id}/reboot")

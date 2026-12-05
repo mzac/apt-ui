@@ -8,7 +8,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.auth import get_current_user, require_admin
@@ -16,6 +16,16 @@ from backend.database import get_db
 from backend.models import (
     NotificationConfig, ScheduleConfig, Server, ServerGroup, User,
 )
+
+async def _next_sort_order(db: AsyncSession) -> int:
+    """First free rank at the end of the manual dashboard order (issue #110).
+
+    Imported hosts with no rank of their own are appended here, like
+    `create_server` does — a default of 0 would put them ahead of a fleet
+    that is already numbered 1..N.
+    """
+    return ((await db.execute(select(func.max(Server.sort_order)))).scalar() or 0) + 1
+
 
 router = APIRouter(prefix="/api/config", tags=["config"])
 
@@ -47,6 +57,7 @@ async def export_config(
             "ssh_port": s.ssh_port,
             "group_name": None,  # resolved below
             "is_enabled": s.is_enabled,
+            "sort_order": s.sort_order or 0,
         }
         for s in servers_result.scalars().all()
     ]
@@ -156,6 +167,7 @@ async def import_config(
     }
 
     # --- Servers (upsert by hostname) ---
+    next_rank = await _next_sort_order(db)
     for s in data.get("servers", []):
         hostname = s.get("hostname")
         if not hostname:
@@ -171,7 +183,14 @@ async def import_config(
             existing.ssh_port = s.get("ssh_port", existing.ssh_port)
             existing.group_id = group_id
             existing.is_enabled = s.get("is_enabled", existing.is_enabled)
+            if isinstance(s.get("sort_order"), int):
+                existing.sort_order = s["sort_order"]
         else:
+            # Keep an imported rank; otherwise append (and reserve the slot).
+            if isinstance(s.get("sort_order"), int):
+                rank = s["sort_order"]
+            else:
+                rank, next_rank = next_rank, next_rank + 1
             db.add(Server(
                 name=s.get("name", hostname),
                 hostname=hostname,
@@ -179,6 +198,7 @@ async def import_config(
                 ssh_port=s.get("ssh_port", 22),
                 group_id=group_id,
                 is_enabled=s.get("is_enabled", True),
+                sort_order=rank,
                 created_at=datetime.utcnow(),
                 updated_at=datetime.utcnow(),
             ))
@@ -269,6 +289,7 @@ async def import_servers_csv(
     group_map: dict[str, int] = {}
     for g in (await db.execute(select(ServerGroup))).scalars().all():
         group_map[g.name] = g.id
+    next_rank = await _next_sort_order(db)  # CSV carries no order: append new hosts
 
     added = skipped = 0
     for row in reader:
@@ -300,8 +321,10 @@ async def import_servers_csv(
             db.add(Server(
                 name=name, hostname=hostname, username=username,
                 ssh_port=ssh_port, group_id=group_id, is_enabled=is_enabled,
+                sort_order=next_rank,
                 created_at=datetime.utcnow(), updated_at=datetime.utcnow(),
             ))
+            next_rank += 1
             added += 1
 
     await db.commit()
