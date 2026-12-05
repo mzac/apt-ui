@@ -228,6 +228,16 @@ export interface AuthEvent {
 // Servers
 // ---------------------------------------------------------------------------
 
+export interface ServerCommands {
+  connection: string
+  conffile_action: string
+  sections: {
+    title: string
+    description: string | null
+    commands: { label: string; command: string; note: string | null }[]
+  }[]
+}
+
 export const servers = {
   list: (params?: { group_id?: number; status?: string }) => {
     const q = new URLSearchParams()
@@ -254,6 +264,10 @@ export const servers = {
     ssh_private_key?: string
     notes?: string
   }) => put<Server>(`/api/servers/${id}`, data),
+  /** Save the shared manual dashboard order (admin only), first to last. */
+  setOrder: (serverIds: number[]) => put<{ success: boolean; count: number }>('/api/servers/order', { server_ids: serverIds }),
+  /** Read-only preview of the shell commands apt-ui runs on this server. */
+  commands: (id: number) => get<ServerCommands>(`/api/servers/${id}/commands`),
   clearSshKey: (id: number) => del(`/api/servers/${id}/ssh-key`),
   generateSshKey: () => post<{ private_key: string; public_key: string }>('/api/servers/generate-ssh-key', {}),
   remove: (id: number) => del(`/api/servers/${id}`),

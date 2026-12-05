@@ -198,6 +198,9 @@ class Server(Base):
     # handles remounting rw (e.g. pre/post-upgrade hooks), so apt-ui should not
     # refuse package changes. Never applies to overlay roots — see fs_guard.py.
     allow_readonly_root: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Manual dashboard order (issue #110), shared by every user and set by an
+    # admin. Ties (e.g. every pre-existing row is 0) fall back to the name.
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
     is_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     is_reachable: Mapped[bool] = mapped_column(Boolean, default=True)   # updated by ping job
     last_seen: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # last successful TCP connect

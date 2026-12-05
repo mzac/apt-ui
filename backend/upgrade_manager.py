@@ -226,6 +226,31 @@ def _build_upgrade_command(server, action: str, allow_phased: bool, conffile_act
     return base
 
 
+# The builders below are shared by the code that runs a command and the
+# read-only "Commands" preview on the server page (issue #110), so the preview
+# always shows what would really run. Package names are validated here; only
+# the preview passes `_placeholder=True` to print a "<package> …" stand-in.
+
+def build_selective_command(server, packages: list[str], allow_phased: bool = False,
+                            conffile_action: str = "confdef_confold", *,
+                            _placeholder: bool = False) -> str:
+    """`apt-get install --only-upgrade` for *packages*."""
+    pkg_list = "<package> …" if _placeholder else " ".join(_validate_package_names(packages))
+    cmd = f"{apt_prefix(server)}apt-get install --only-upgrade -y {conffile_opts(conffile_action)} {pkg_list}"
+    if allow_phased:
+        cmd += " -o APT::Get::Always-Include-Phased-Updates=true"
+    return cmd
+
+
+def build_autoremove_command(server, packages: list[str] | None = None, *,
+                             _placeholder: bool = False) -> str:
+    """`apt-get autoremove`, or `apt-get remove` of the given *packages*."""
+    if packages or _placeholder:
+        pkg_list = "<package> …" if _placeholder else " ".join(_validate_package_names(packages))
+        return f"{apt_prefix(server)}apt-get remove -y {conffile_opts()} {pkg_list}"
+    return f"{apt_prefix(server)}apt-get autoremove -y {conffile_opts()}"
+
+
 async def _skip_if_readonly_root(
     server: Server, db: AsyncSession, action: str, allow_phased: bool, initiated_by: str | None, send_fn,
 ) -> UpdateHistory | None:
@@ -562,10 +587,7 @@ async def upgrade_packages_selective(
                     if update_result.exit_code == 255:
                         raise RuntimeError(update_result.stderr or "SSH connection failed")
 
-                pkg_list = " ".join(packages)
-                cmd = f"{apt_prefix(server)}apt-get install --only-upgrade -y {conffile_opts(conffile_action)} {pkg_list}"
-                if allow_phased:
-                    cmd += " -o APT::Get::Always-Include-Phased-Updates=true"
+                cmd = build_selective_command(server, packages, allow_phased, conffile_action)
 
                 if send_fn:
                     await send_fn({"type": "status", "data": "running_upgrade"})
@@ -695,11 +717,7 @@ async def run_autoremove(
                 if send_fn:
                     await send_fn({"type": "status", "data": "running_autoremove"})
 
-                if packages:
-                    pkg_list = " ".join(packages)
-                    cmd = f"{apt_prefix(server)}apt-get remove -y {conffile_opts()} {pkg_list}"
-                else:
-                    cmd = f"{apt_prefix(server)}apt-get autoremove -y {conffile_opts()}"
+                cmd = build_autoremove_command(server, packages)
 
                 result = await run_command_stream(server, cmd, _send, timeout=600)
 

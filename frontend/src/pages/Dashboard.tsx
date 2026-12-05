@@ -109,8 +109,8 @@ export default function Dashboard() {
   const [activeGroup, setActiveGroup] = useState<number | null>(intParam(_initialUrl.get('group')))
   const [activeTag, setActiveTag] = useState<number | null>(intParam(_initialUrl.get('tag')))
   const [search, setSearch] = useState(_initialUrl.get('q') || '')
-  const [sortBy, setSortBy] = useState<'name' | 'updates' | 'status' | 'group'>(
-    () => (_initialUrl.get('sort') as any) || (localStorage.getItem('dashboard:sortBy') as 'name' | 'updates' | 'status' | 'group') || 'status'
+  const [sortBy, setSortBy] = useState<'name' | 'updates' | 'status' | 'group' | 'custom'>(
+    () => (_initialUrl.get('sort') as any) || (localStorage.getItem('dashboard:sortBy') as 'name' | 'updates' | 'status' | 'group' | 'custom') || 'status'
   )
   const [groupView, setGroupView] = useState(_initialUrl.get('view') === 'group')
   const [density, setDensity] = useState<'comfortable' | 'compact'>(
@@ -259,6 +259,7 @@ export default function Dashboard() {
       return true
     })
     .sort((a, b) => {
+      if (sortBy === 'custom') return byCustomOrder(a, b)
       if (sortBy === 'name') return a.name.localeCompare(b.name)
       if (sortBy === 'updates') return (b.latest_check?.packages_available ?? 0) - (a.latest_check?.packages_available ?? 0)
       if (sortBy === 'group') {
@@ -271,6 +272,36 @@ export default function Dashboard() {
       const order: Record<ServerStatus, number> = { error: 0, updates_available: 1, unknown: 2, checking: 2, upgrading: 2, up_to_date: 3, disabled: 4 }
       return order[serverStatus(a)] - order[serverStatus(b)]
     })
+
+  // Manual order (issue #110): shared by every user, changed by admins only.
+  // Moves are relative to the neighbour the admin can *see* (filters and group
+  // view hide some servers), then saved as the full fleet order.
+  const canReorder = sortBy === 'custom' && !!user?.is_admin
+  async function handleMove(id: number, dir: -1 | 1, visible: Server[]) {
+    const idx = visible.findIndex(s => s.id === id)
+    const neighbour = visible[idx + dir]
+    if (idx < 0 || !neighbour) return
+    const order = [...serverList].sort(byCustomOrder).map(s => s.id).filter(x => x !== id)
+    const at = order.indexOf(neighbour.id) + (dir === 1 ? 1 : 0)
+    order.splice(at, 0, id)
+    const pos = new Map(order.map((sid, i) => [sid, i + 1]))
+    setServerList(list => list.map(s => ({ ...s, sort_order: pos.get(s.id) ?? s.sort_order })))
+    try {
+      await serversApi.setOrder(order)
+    } catch (err) {
+      toast.error(`Could not save the order: ${(err as Error)?.message || 'unknown error'}`)
+      load()
+    }
+  }
+  function moveProps(s: Server, visible: Server[]) {
+    if (!canReorder) return {}
+    const i = visible.findIndex(x => x.id === s.id)
+    return {
+      onMove: (dir: -1 | 1) => handleMove(s.id, dir, visible),
+      canMoveUp: i > 0,
+      canMoveDown: i >= 0 && i < visible.length - 1,
+    }
+  }
 
   async function handleCheck(id: number) {
     const s = serverList.find(x => x.id === id)
@@ -694,7 +725,13 @@ export default function Dashboard() {
           <option value="updates">Sort: Updates</option>
           <option value="name">Sort: Name</option>
           <option value="group">Sort: Group</option>
+          <option value="custom">Sort: Custom</option>
         </select>
+        {sortBy === 'custom' && user?.is_admin && (
+          <span className="text-xs text-text-muted" title="The custom order is shared by every user. Use the ▲ ▼ buttons on each server to move it.">
+            ▲▼ to reorder (shared)
+          </span>
+        )}
         {showButton('group-view') && (
         <button
           onClick={() => setGroupView(v => !v)}
@@ -842,6 +879,7 @@ export default function Dashboard() {
                         reachable={reachability[s.id]}
                         selected={selectedIds.has(s.id)}
                         onToggleSelect={() => toggleSelect(s.id)}
+                        {...moveProps(s, groupServers)}
                       />
                     )
                   })}
@@ -865,6 +903,7 @@ export default function Dashboard() {
                 reachable={reachability[s.id]}
                 selected={selectedIds.has(s.id)}
                 onToggleSelect={() => toggleSelect(s.id)}
+                {...moveProps(s, filtered)}
               />
             )
           })}
@@ -1241,7 +1280,29 @@ function RebootButton({ serverId, serverName, className = '' }: {
 // Server card
 // ---------------------------------------------------------------------------
 // Compact single-row representation used by the dashboard "List" density mode.
-function ServerRow({ server: s, checking, onCheck, onToggleEnabled, reachable, selected, onToggleSelect }: {
+// Manual dashboard order (issue #110)
+function byCustomOrder(a: Server, b: Server): number {
+  return (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.name.localeCompare(b.name)
+}
+
+type MoveControlProps = {
+  onMove?: (dir: -1 | 1) => void
+  canMoveUp?: boolean
+  canMoveDown?: boolean
+}
+
+function MoveButtons({ name, onMove, canMoveUp, canMoveDown }: { name: string; onMove: (dir: -1 | 1) => void; canMoveUp?: boolean; canMoveDown?: boolean }) {
+  return (
+    <span className="inline-flex gap-0.5">
+      <button type="button" onClick={() => onMove(-1)} disabled={!canMoveUp}
+        className="btn-secondary text-xs py-0.5 px-1.5 disabled:opacity-30" title={`Move ${name} up`} aria-label={`Move ${name} up`}>▲</button>
+      <button type="button" onClick={() => onMove(1)} disabled={!canMoveDown}
+        className="btn-secondary text-xs py-0.5 px-1.5 disabled:opacity-30" title={`Move ${name} down`} aria-label={`Move ${name} down`}>▼</button>
+    </span>
+  )
+}
+
+function ServerRow({ server: s, checking, onCheck, onToggleEnabled, reachable, selected, onToggleSelect, onMove, canMoveUp, canMoveDown }: {
   server: Server
   checking: boolean
   onCheck: () => void
@@ -1249,7 +1310,7 @@ function ServerRow({ server: s, checking, onCheck, onToggleEnabled, reachable, s
   reachable?: boolean | null
   selected?: boolean
   onToggleSelect?: () => void
-}) {
+} & MoveControlProps) {
   const navigate = useNavigate()
   const showButton = useButtonVisible()
   const status = checking ? 'checking' : serverStatus(s)
@@ -1281,6 +1342,7 @@ function ServerRow({ server: s, checking, onCheck, onToggleEnabled, reachable, s
         {c?.reboot_required && <span title="reboot required" className="text-amber">↻</span>}
       </div>
       <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
+        {onMove && <MoveButtons name={s.name} onMove={onMove} canMoveUp={canMoveUp} canMoveDown={canMoveDown} />}
         {showButton('card-check') && <button onClick={onCheck} disabled={checking} className="btn-secondary text-xs py-0.5 px-2 disabled:opacity-50">{checking ? '…' : 'Check'}</button>}
         {showButton('card-enable') && <button onClick={onToggleEnabled} className="btn-secondary text-xs py-0.5 px-2" title={s.is_enabled ? 'Disable server' : 'Enable server'}>{s.is_enabled ? 'Disable' : 'Enable'}</button>}
       </div>
@@ -1288,7 +1350,7 @@ function ServerRow({ server: s, checking, onCheck, onToggleEnabled, reachable, s
   )
 }
 
-function ServerCard({ server: s, checking, onCheck, onToggleEnabled, reachable, selected, onToggleSelect }: {
+function ServerCard({ server: s, checking, onCheck, onToggleEnabled, reachable, selected, onToggleSelect, onMove, canMoveUp, canMoveDown }: {
   server: Server
   checking: boolean
   onCheck: () => void
@@ -1296,7 +1358,7 @@ function ServerCard({ server: s, checking, onCheck, onToggleEnabled, reachable, 
   reachable?: boolean | null
   selected?: boolean
   onToggleSelect?: () => void
-}) {
+} & MoveControlProps) {
   const navigate = useNavigate()
   const showButton = useButtonVisible()
   const status = checking ? 'checking' : serverStatus(s)
@@ -1557,6 +1619,11 @@ function ServerCard({ server: s, checking, onCheck, onToggleEnabled, reachable, 
           {isStale(c?.checked_at, 24) && ' ⚠'}
         </span>
         <div className="flex gap-1 flex-wrap justify-end items-center">
+          {onMove && (
+            <span onClick={e => e.stopPropagation()}>
+              <MoveButtons name={s.name} onMove={onMove} canMoveUp={canMoveUp} canMoveDown={canMoveDown} />
+            </span>
+          )}
           {showButton('card-enable') && (
           <button
             onClick={onToggleEnabled}

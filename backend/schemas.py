@@ -152,6 +152,11 @@ class LatestCheckOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class ServerOrderUpdate(BaseModel):
+    """New manual dashboard order (issue #110): server ids, first to last."""
+    server_ids: list[int]
+
+
 class ServerOut(BaseModel):
     id: int
     name: str
@@ -165,6 +170,7 @@ class ServerOut(BaseModel):
     os_info: Optional[str] = None
     tags: list[TagOut] = []
     is_enabled: bool
+    sort_order: int = 0               # manual dashboard order (issue #110)
     ssh_key_configured: bool = False  # true if a per-server encrypted key is stored
     created_at: UtcDateTime
     updated_at: UtcDateTime

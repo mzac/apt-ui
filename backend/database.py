@@ -247,6 +247,8 @@ async def init_db():
             "ALTER TABLE server_stats ADD COLUMN root_fs_mode TEXT",
             "ALTER TABLE servers ADD COLUMN allow_readonly_root BOOLEAN DEFAULT 0",
             "ALTER TABLE update_checks ADD COLUMN warning_message TEXT",
+            # Manual dashboard order (issue #110)
+            "ALTER TABLE servers ADD COLUMN sort_order INTEGER DEFAULT 0",
             # api_tokens table is created by Base.metadata.create_all (new table — no migration needed)
             # auth_event_log + fleet_snapshots are new tables — created by create_all, no migration needed
         ]

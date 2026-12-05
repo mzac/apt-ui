@@ -47,6 +47,7 @@ async def export_config(
             "ssh_port": s.ssh_port,
             "group_name": None,  # resolved below
             "is_enabled": s.is_enabled,
+            "sort_order": s.sort_order or 0,
         }
         for s in servers_result.scalars().all()
     ]
@@ -171,6 +172,8 @@ async def import_config(
             existing.ssh_port = s.get("ssh_port", existing.ssh_port)
             existing.group_id = group_id
             existing.is_enabled = s.get("is_enabled", existing.is_enabled)
+            if isinstance(s.get("sort_order"), int):
+                existing.sort_order = s["sort_order"]
         else:
             db.add(Server(
                 name=s.get("name", hostname),
@@ -179,6 +182,7 @@ async def import_config(
                 ssh_port=s.get("ssh_port", 22),
                 group_id=group_id,
                 is_enabled=s.get("is_enabled", True),
+                sort_order=s["sort_order"] if isinstance(s.get("sort_order"), int) else 0,
                 created_at=datetime.utcnow(),
                 updated_at=datetime.utcnow(),
             ))

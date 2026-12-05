@@ -4,6 +4,15 @@ All notable changes to apt-ui are documented here.
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- **Put servers in your own order** ([#110](https://github.com/mzac/apt-ui/issues/110)). The dashboard has a new **Sort: Custom** option. In it, admins get ▲ / ▼ buttons on each server card and list row to move it up or down. The order is saved on the server, so every user sees the same one, and it is included in the JSON config export and import. Existing servers start in name order and new servers go to the end. The other sort options work as before.
+- **See the commands apt-ui runs** ([#110](https://github.com/mzac/apt-ui/issues/110)). A new **Commands** tab on each server page lists the exact shell commands apt-ui uses on that host: the update check, upgrade, dist-upgrade, selected-package upgrade, autoremove and reboot. Each has a copy button, so you can try one yourself over SSH. The list is built by the same code that runs the commands, so it always matches. It is read-only: nothing on the page can change or run a command.
+
+---
+
 ## [2026.11.22-01] — 2026-11-22
 
 ### Added
