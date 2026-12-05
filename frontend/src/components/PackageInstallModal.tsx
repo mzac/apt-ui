@@ -4,6 +4,7 @@ import { servers as serversApi, createInstallWebSocket } from '@/api/client'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import type { PackageSearchResult } from '@/types'
 import Convert from 'ansi-to-html'
+import { X } from 'lucide-react'
 
 const ansiConvert = new Convert({ escapeXML: true })
 
@@ -139,7 +140,7 @@ export default function PackageInstallModal({ serverId, serverName, onClose }: P
         <div className="p-4 border-b border-border flex items-center justify-between">
           <h2 className="font-mono text-sm text-text-primary">Install Packages — {serverName}</h2>
           {(!started || done) && (
-            <button onClick={handleClose} className="text-text-muted hover:text-red">✕</button>
+            <button onClick={handleClose} className="text-text-muted hover:text-red" aria-label="Close"><X /></button>
           )}
         </div>
 
@@ -246,7 +247,7 @@ export default function PackageInstallModal({ serverId, serverName, onClose }: P
               ))}
             </div>
             {error && (
-              <div className="text-red text-xs font-mono px-2">✗ {error}</div>
+              <div className="text-red text-xs font-mono px-2"><X /> {error}</div>
             )}
             {done && (
               <button onClick={handleClose} className="btn-primary">Done</button>

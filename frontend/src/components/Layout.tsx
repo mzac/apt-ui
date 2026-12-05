@@ -12,6 +12,7 @@ import ToastHost from './ToastHost'
 import ConfirmHost from './ConfirmHost'
 import Logo from './Logo'
 import { useDashboardPrefs } from '@/hooks/useDashboardPrefs'
+import { ArrowRight, Check, ChevronDown, Moon, PartyPopper, Sun, X } from 'lucide-react'
 
 function isMac(): boolean {
   if (typeof navigator === 'undefined') return false
@@ -45,9 +46,9 @@ function JobRow({ job, onNavigate }: { job: Job; onNavigate: () => void }) {
     job.status === 'running' ? (
       <span className="inline-block w-3 h-3 border-2 border-cyan border-t-transparent rounded-full animate-spin shrink-0" />
     ) : job.status === 'complete' ? (
-      <span className="text-green text-xs shrink-0">✓</span>
+      <Check className="text-green text-xs shrink-0" aria-label="Completed" />
     ) : (
-      <span className="text-red text-xs shrink-0">✗</span>
+      <X className="text-red text-xs shrink-0" aria-label="Failed" />
     )
 
   return (
@@ -64,7 +65,7 @@ function JobRow({ job, onNavigate }: { job: Job; onNavigate: () => void }) {
         </p>
       </div>
       {(job.link || job.action) && (
-        <span className="text-text-muted/50 text-xs shrink-0">→</span>
+        <ArrowRight className="text-text-muted/50 text-xs shrink-0" />
       )}
     </button>
   )
@@ -285,7 +286,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           className="w-8 h-8 flex items-center justify-center text-text-muted hover:text-text-primary transition-colors rounded shrink-0"
           title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
         >
-          {theme === 'dark' ? '☀' : '☾'}
+          {theme === 'dark' ? <Sun /> : <Moon />}
         </button>
 
         {/* GitHub link */}
@@ -337,7 +338,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <path d="M10 10a4 4 0 100-8 4 4 0 000 8zm-7 8a7 7 0 1114 0H3z" />
               </svg>
               <span className="hidden sm:inline max-w-[10rem] truncate">{user.username}</span>
-              <span className="text-[10px]" aria-hidden="true">▾</span>
+              <ChevronDown className="text-[10px]" />
             </button>
             {userMenuOpen && (
               <div role="menu" className="absolute right-0 top-full mt-1 w-52 bg-surface border border-border rounded-lg shadow-xl z-50 overflow-hidden py-1">
@@ -368,7 +369,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
       {showReleaseBanner && releaseInfo && (
         <div className="bg-cyan/10 border-b border-cyan/30 px-4 py-2 text-sm text-cyan flex items-center gap-3">
-          <span>🎉</span>
+          <PartyPopper />
           <span className="font-mono">
             apt-ui <span className="font-medium">{releaseInfo.latest}</span> is available
             {releaseInfo.current && releaseInfo.current !== 'dev' && (
@@ -382,15 +383,16 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               rel="noopener noreferrer"
               className="text-cyan hover:underline text-xs"
             >
-              View release →
+              View release <ArrowRight />
             </a>
           )}
           <button
             onClick={dismissRelease}
             className="ml-auto text-cyan/60 hover:text-cyan text-xs"
             title="Dismiss until next session"
+            aria-label="Dismiss until next session"
           >
-            ✕
+            <X />
           </button>
         </div>
       )}

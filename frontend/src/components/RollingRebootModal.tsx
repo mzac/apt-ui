@@ -4,6 +4,7 @@ import { createRebootAllWebSocket, scheduler as schedulerApi } from '@/api/clien
 import { useJobStore } from '@/hooks/useJobStore'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { confirmDialog } from '@/hooks/useConfirm'
+import { Ban, Check, CircleStop, Hourglass, RotateCw, TriangleAlert, X } from 'lucide-react'
 
 interface Props {
   servers: Server[]
@@ -262,8 +263,10 @@ export default function RollingRebootModal({ servers, onClose }: Props) {
     }
   }
 
-  const phaseIcon = (phase: RebootPhase): string =>
-    ({ pending: '⏳', rebooting: '↻', waiting: '⌛', back: '✓', failed: '✗', error: '✗', skipped: '⊘', cancelled: '⏹️' }[phase])
+  const phaseIcon = (phase: RebootPhase) => {
+    const Icon = { pending: Hourglass, rebooting: RotateCw, waiting: Hourglass, back: Check, failed: X, error: X, skipped: Ban, cancelled: CircleStop }[phase]
+    return <Icon className={phase === 'rebooting' ? 'animate-spin' : undefined} aria-label={phaseLabel(phase)} />
+  }
 
   const phaseLabel = (phase: RebootPhase): string =>
     ({ pending: 'pending', rebooting: 'rebooting', waiting: 'waiting', back: 'back', failed: 'timed out', error: 'error', skipped: 'skipped', cancelled: 'cancelled' }[phase])
@@ -285,7 +288,7 @@ export default function RollingRebootModal({ servers, onClose }: Props) {
               </button>
             )}
             {(!started || done) && (
-              <button onClick={handleClose} className="text-text-muted hover:text-red">✕</button>
+              <button onClick={handleClose} className="text-text-muted hover:text-red" aria-label="Close"><X /></button>
             )}
           </div>
         </div>
@@ -305,7 +308,7 @@ export default function RollingRebootModal({ servers, onClose }: Props) {
             </p>
 
             <div className="rounded border border-amber/30 bg-amber/5 px-3 py-2 text-xs space-y-1">
-              <p className="font-medium text-amber">⚠ This will reboot production servers</p>
+              <p className="font-medium text-amber"><TriangleAlert /> This will reboot production servers</p>
               <p className="text-text-muted">
                 The rollout aborts before the next batch if any server fails to come back within timeout
                 or has a recent error in its update history.
@@ -345,7 +348,7 @@ export default function RollingRebootModal({ servers, onClose }: Props) {
                 <span className="text-cyan">waiting {Math.floor(waitingSeconds / 60)}m {waitingSeconds % 60}s</span>
               )}
               {aborted && <span className="text-red">aborted ({abortReason})</span>}
-              {cancelled && <span className="text-text-muted">⏹️ stopped by admin request</span>}
+              {cancelled && <span className="text-text-muted"><CircleStop /> stopped by admin request</span>}
               {done && !aborted && !cancelled && <span className="text-green">complete</span>}
             </div>
 
@@ -375,7 +378,7 @@ export default function RollingRebootModal({ servers, onClose }: Props) {
                     style={{ borderColor: active ? color : undefined, color: active ? color : undefined }}
                     title={phaseLabel(phase)}
                   >
-                    <span>{phaseIcon(phase)}</span>
+                    {phaseIcon(phase)}
                     <span className="truncate max-w-[100px]">{s.name}</span>
                   </button>
                 )

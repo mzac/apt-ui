@@ -17,6 +17,7 @@ import PackageInstallModal from '@/components/PackageInstallModal'
 import CopySshButton from '@/components/CopySshButton'
 import { pushRecentServer } from '@/components/CommandPalette'
 import { formatDateTime, formatDate } from '@/utils/datetime'
+import { ArrowLeft, Camera, Check, ChevronDown, ChevronUp, CircleArrowUp, Container, Cpu, FileText, Info, LoaderCircle, Lock, Pin, RefreshCw, RotateCcw, RotateCw, ServerCog, Shield, SkipForward, TriangleAlert, X, Zap } from 'lucide-react'
 
 const ansiConvert = new Convert({ escapeXML: true })
 
@@ -261,7 +262,7 @@ export default function ServerDetail() {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-3 text-text-muted font-mono text-sm">
         <span>Server not found.</span>
-        <Link to="/" className="text-green hover:underline">← Back to dashboard</Link>
+        <Link to="/" className="text-green hover:underline"><ArrowLeft /> Back to dashboard</Link>
       </div>
     )
   }
@@ -274,7 +275,7 @@ export default function ServerDetail() {
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
-          <Link to="/" className="text-text-muted hover:text-text-primary text-sm">← Dashboard</Link>
+          <Link to="/" className="text-text-muted hover:text-text-primary text-sm"><ArrowLeft /> Dashboard</Link>
           <StatusDot status={statusVal as any} size="md" />
           <div>
             <h1 className="font-mono text-lg text-text-primary">{server.name}</h1>
@@ -298,7 +299,7 @@ export default function ServerDetail() {
           </button>
           {(c?.reboot_required || alwaysShowReboot) && rebootState === 'idle' && (
             <button onClick={() => setRebootState('confirm')} className="btn-secondary text-xs text-amber border-amber/40 hover:border-amber/70">
-              ↻ Reboot
+              <RotateCw /> Reboot
             </button>
           )}
           {(c?.reboot_required || alwaysShowReboot) && rebootState === 'confirm' && (
@@ -319,14 +320,14 @@ export default function ServerDetail() {
           )}
           {rebootState === 'back' && (
             <span className="text-xs text-green font-mono self-center flex items-center gap-1.5">
-              ✓ Back online ({rebootElapsedSec}s)
-              <button onClick={dismissRebootTracking} className="text-text-muted hover:text-text-primary" title="Dismiss">✕</button>
+              <Check /> Back online ({rebootElapsedSec}s)
+              <button onClick={dismissRebootTracking} className="text-text-muted hover:text-text-primary" title="Dismiss" aria-label="Dismiss"><X /></button>
             </span>
           )}
           {rebootState === 'failed' && (
             <span className="text-xs text-red font-mono self-center flex items-center gap-1.5">
-              ✗ {server.name} did not come back within 10 minutes — check it manually.
-              <button onClick={dismissRebootTracking} className="text-text-muted hover:text-text-primary" title="Dismiss">✕</button>
+              <X /> {server.name} did not come back within 10 minutes — check it manually.
+              <button onClick={dismissRebootTracking} className="text-text-muted hover:text-text-primary" title="Dismiss" aria-label="Dismiss"><X /></button>
             </span>
           )}
           {rebootMsg && (
@@ -334,7 +335,7 @@ export default function ServerDetail() {
           )}
           {checkError && (
             <span className="text-xs text-red font-mono self-center max-w-xs truncate" title={checkError}>
-              ✗ Check failed: {checkError}
+              <X /> Check failed: {checkError}
             </span>
           )}
           <button onClick={() => setShowEdit(v => !v)} className="btn-secondary text-xs">
@@ -351,7 +352,7 @@ export default function ServerDetail() {
           {c.packages_available > 0 && (
             <span className="text-amber">{c.packages_available} updates ({c.security_packages} security)</span>
           )}
-          {c.reboot_required && <span className="text-amber">↻ reboot required</span>}
+          {c.reboot_required && <span className="text-amber"><RotateCw /> reboot required</span>}
           {c.held_packages > 0 && <span className="text-blue">{c.held_packages} held packages</span>}
           {c.autoremove_count > 0 && <span className="text-amber">{c.autoremove_count} auto-removable</span>}
           {c.checked_at && <span>checked {formatDateTime(c.checked_at)}</span>}
@@ -361,19 +362,19 @@ export default function ServerDetail() {
             </span>
           )}
           {server.apt_proxy && (
-            <span className="text-cyan" title={`apt HTTP proxy: ${server.apt_proxy}`}>⚡ proxy: {server.apt_proxy}</span>
+            <span className="text-cyan" title={`apt HTTP proxy: ${server.apt_proxy}`}><Zap /> proxy: {server.apt_proxy}</span>
           )}
         </div>
       )}
       {server.notes && (
         <div className="text-xs text-text-muted font-mono bg-surface-2 border border-border rounded px-3 py-2 whitespace-pre-wrap">
-          📝 {server.notes}
+          <FileText /> {server.notes}
         </div>
       )}
       {/* Read-only / overlay root filesystem (issue #86) */}
       {server.root_fs_mode === 'overlay' && (
         <div className="text-xs bg-red/10 border border-red/30 text-red rounded px-3 py-2 space-y-1">
-          <p className="font-medium">🔒 Root filesystem is a RAM-backed overlay — package changes are blocked</p>
+          <p className="font-medium"><Lock /> Root filesystem is a RAM-backed overlay — package changes are blocked</p>
           <p className="text-text-muted">
             Writes go to memory and are discarded at the next reboot (Raspberry Pi OS overlay file system,
             Ubuntu overlayroot), so an upgrade would report success and then silently revert. To patch this host,
@@ -385,7 +386,7 @@ export default function ServerDetail() {
       {server.root_fs_mode === 'ro' && (
         <div className={`text-xs rounded px-3 py-2 space-y-1 border ${server.allow_readonly_root ? 'bg-blue/10 border-blue/30 text-blue' : 'bg-amber/10 border-amber/30 text-amber'}`}>
           <p className="font-medium">
-            🔒 Root filesystem is mounted read-only{server.allow_readonly_root ? ' — upgrades allowed' : ' — package changes are blocked'}
+            <Lock /> Root filesystem is mounted read-only{server.allow_readonly_root ? ' — upgrades allowed' : ' — package changes are blocked'}
           </p>
           <p className="text-text-muted">
             {server.allow_readonly_root
@@ -396,7 +397,7 @@ export default function ServerDetail() {
       )}
       {c?.warning_message && (
         <div className="text-xs bg-amber/10 border border-amber/30 text-amber rounded px-3 py-2 font-mono break-words">
-          ⚠ {c.warning_message}
+          <TriangleAlert /> {c.warning_message}
         </div>
       )}
 
@@ -738,7 +739,7 @@ function EditServerForm({ server, groupList, onSaved, onCancel }: {
             <div>
               <span className="text-xs text-text-muted uppercase tracking-wide">Auto Security Updates</span>
               <div className="flex items-center gap-2 mt-0.5">
-                {autoSecState === 'enabled' && <span className="text-xs text-green font-mono">🛡 enabled</span>}
+                {autoSecState === 'enabled' && <span className="text-xs text-green font-mono"><Shield /> enabled</span>}
                 {autoSecState === 'disabled' && <span className="text-xs text-text-muted font-mono">disabled</span>}
                 {autoSecState === 'not_installed' && <span className="text-xs text-amber font-mono">unattended-upgrades not installed</span>}
               </div>
@@ -777,7 +778,7 @@ function EditServerForm({ server, groupList, onSaved, onCancel }: {
           <span className="text-xs text-text-muted uppercase tracking-wide">apt HTTP Proxy</span>
           <div className="flex items-center gap-2">
             {aptProxyState
-              ? <span className="text-xs text-cyan font-mono">⚡ {aptProxyState === 'auto-apt-proxy' ? 'auto-apt-proxy (DNS)' : aptProxyState}</span>
+              ? <span className="text-xs text-cyan font-mono"><Zap /> {aptProxyState === 'auto-apt-proxy' ? 'auto-apt-proxy (DNS)' : aptProxyState}</span>
               : <span className="text-xs text-text-muted font-mono">not configured</span>}
           </div>
           {/* Mode selector */}
@@ -852,9 +853,9 @@ function EditServerForm({ server, groupList, onSaved, onCancel }: {
             <div>
               <span className="text-xs text-text-muted uppercase tracking-wide">EEPROM Firmware</span>
               <div className="flex items-center gap-2 mt-0.5">
-                {eepromState === 'up_to_date' && <span className="text-xs text-green font-mono">✓ up to date</span>}
-                {eepromState === 'update_available' && <span className="text-xs text-amber font-mono">⬆ update available</span>}
-                {eepromState === 'update_staged' && <span className="text-xs text-blue font-mono">⬆ staged — reboot to apply</span>}
+                {eepromState === 'up_to_date' && <span className="text-xs text-green font-mono"><Check /> up to date</span>}
+                {eepromState === 'update_available' && <span className="text-xs text-amber font-mono"><CircleArrowUp /> update available</span>}
+                {eepromState === 'update_staged' && <span className="text-xs text-blue font-mono"><CircleArrowUp /> staged — reboot to apply</span>}
                 {eepromState === 'frozen' && <span className="text-xs text-text-muted font-mono">frozen</span>}
                 {eepromState === 'error' && <span className="text-xs text-red font-mono">error</span>}
                 {server.eeprom_current_version && (
@@ -1049,7 +1050,7 @@ function PackagesTab({ serverId, server, onRefresh }: { serverId: number; server
 
       {loadError ? (
         <div className="card border-red/40 bg-red/5 p-3 text-sm text-red font-mono flex items-center justify-between gap-3">
-          <span className="truncate" title={loadError}>✗ Failed to load packages: {loadError}</span>
+          <span className="truncate" title={loadError}><X /> Failed to load packages: {loadError}</span>
           <button onClick={() => loadPackages()} className="btn-secondary text-xs shrink-0">Retry</button>
         </div>
       ) : packages.length === 0 ? (
@@ -1061,8 +1062,8 @@ function PackagesTab({ serverId, server, onRefresh }: { serverId: number; server
             <div className="rounded border border-amber/30 bg-amber/5 px-3 py-2 text-xs space-y-1">
               <p className="font-medium text-amber">
                 {keptBackCount > 0
-                  ? `⚠ ${keptBackCount} package${keptBackCount > 1 ? 's' : ''} require dist-upgrade to install`
-                  : `⚠ ${newPkgs.length} new package${newPkgs.length > 1 ? 's' : ''} will be installed as dependencies`}
+                  ? <><TriangleAlert /> {keptBackCount} package{keptBackCount > 1 ? 's' : ''} require dist-upgrade to install</>
+                  : <><TriangleAlert /> {newPkgs.length} new package{newPkgs.length > 1 ? 's' : ''} will be installed as dependencies</>}
               </p>
               <p className="text-text-muted">
                 {keptBackCount > 0
@@ -1147,9 +1148,9 @@ function PackagesTab({ serverId, server, onRefresh }: { serverId: number; server
                       />
                     </td>
                     <td className="px-3 py-1.5 font-mono">
-                      {p.is_security && <span className="text-red mr-1" title="Security update">🔒</span>}
-                      {reboot && <span className="text-amber mr-1" title="Likely requires reboot">↺</span>}
-                      {isPve && <span className="text-orange-400 mr-1" title="Proxmox VE package — use pveupgrade">🔶</span>}
+                      {p.is_security && <span className="text-red mr-1" title="Security update"><Lock aria-label="Security update" /></span>}
+                      {reboot && <span className="text-amber mr-1" title="Likely requires reboot"><RotateCw aria-label="Likely requires reboot" /></span>}
+                      {isPve && <span className="text-orange-400 mr-1" title="Proxmox VE package — use pveupgrade"><ServerCog aria-label="Proxmox VE package" /></span>}
                       {p.name}
                     </td>
                     <td className="px-3 py-1.5 font-mono text-text-muted">{p.current_version}</td>
@@ -1168,13 +1169,13 @@ function PackagesTab({ serverId, server, onRefresh }: { serverId: number; server
                           : worst === 'medium' ? 'bg-amber/10 text-amber border-amber/30'
                           : 'bg-cyan/10 text-cyan border-cyan/30'
                         const totalCves = p.cves.reduce((n, c) => n + c.ids.length, 0)
-                        return <span className={`badge border text-xs ${cls}`} title={`${totalCves} CVE${totalCves !== 1 ? 's' : ''} — worst severity: ${worst}`}>🛡 {totalCves}</span>
+                        return <span className={`badge border text-xs ${cls}`} title={`${totalCves} CVE${totalCves !== 1 ? 's' : ''} — worst severity: ${worst}`}><Shield /> {totalCves}</span>
                       })()}
                     </td>
                     <td className="px-3 py-1.5 text-right" onClick={e => e.stopPropagation()}>
                       {(p.description || reboot || (p.cves && p.cves.length > 0)) && (
                         <span className="relative group/info inline-block">
-                          <span className="text-text-muted/50 hover:text-cyan cursor-default select-none text-xs font-mono">ⓘ</span>
+                          <span className="text-text-muted/50 hover:text-cyan cursor-default select-none text-xs font-mono"><Info aria-label="Details" /></span>
                           <div className="absolute right-0 bottom-full mb-1 z-50 hidden group-hover/info:block w-80 pointer-events-auto">
                             <div className="bg-surface border border-border rounded shadow-lg p-3 text-xs space-y-1.5">
                               <p className="font-mono font-medium text-text-primary">{p.name}</p>
@@ -1182,10 +1183,10 @@ function PackagesTab({ serverId, server, onRefresh }: { serverId: number; server
                               <div className="border-t border-border/50 pt-1.5 space-y-0.5 font-mono">
                                 <p className="text-text-muted">{p.current_version} <span className="text-text-muted/50">→</span> <span className="text-green">{p.available_version}</span></p>
                                 <p className="text-text-muted/70">{p.repository}</p>
-                                {p.is_security && <p className="text-red">🔒 Security update</p>}
+                                {p.is_security && <p className="text-red"><Lock /> Security update</p>}
                                 {p.is_phased && <p className="text-text-muted">Phased rollout</p>}
-                                {p.needs_dist_upgrade && <p className="text-amber">⚠ Kept back — requires dist-upgrade</p>}
-                                {reboot && <p className="text-amber">↺ Likely requires reboot</p>}
+                                {p.needs_dist_upgrade && <p className="text-amber"><TriangleAlert /> Kept back — requires dist-upgrade</p>}
+                                {reboot && <p className="text-amber"><RotateCw /> Likely requires reboot</p>}
                               </div>
                               {p.cves && p.cves.length > 0 && (
                                 <div className="border-t border-border/50 pt-1.5 space-y-1">
@@ -1218,7 +1219,7 @@ function PackagesTab({ serverId, server, onRefresh }: { serverId: number; server
                                     className="text-blue/80 hover:text-blue text-[11px] font-mono"
                                     title="Pin this package to its current version (apt-mark hold)"
                                   >
-                                    📌 Hold this package
+                                    <Pin /> Hold this package
                                   </button>
                                 </div>
                               )}
@@ -1254,13 +1255,13 @@ function PackagesTab({ serverId, server, onRefresh }: { serverId: number; server
                 {newPkgs.map(p => (
                   <tr key={p.name} className={`border-b border-border/30 ${p.is_kernel ? 'bg-cyan/5' : ''}`}>
                     <td className="px-3 py-1.5 font-mono">
-                      {p.is_kernel && <span className="text-cyan mr-1" title="New kernel package">🐧</span>}
+                      {p.is_kernel && <span className="text-cyan mr-1" title="New kernel package"><Cpu aria-label="New kernel package" /></span>}
                       {p.name}
                     </td>
                     <td className="px-3 py-1.5 text-right">
                       {p.description && (
                         <span className="relative group/info inline-block">
-                          <span className="text-text-muted/50 hover:text-cyan cursor-default select-none text-xs font-mono">ⓘ</span>
+                          <span className="text-text-muted/50 hover:text-cyan cursor-default select-none text-xs font-mono"><Info aria-label="Details" /></span>
                           <div className="absolute right-0 bottom-full mb-1 z-50 hidden group-hover/info:block w-72 pointer-events-none">
                             <div className="bg-surface border border-border rounded shadow-lg p-3 text-xs space-y-1.5">
                               <p className="font-mono font-medium text-text-primary">{p.name}</p>
@@ -1294,8 +1295,9 @@ function PackagesTab({ serverId, server, onRefresh }: { serverId: number; server
                   }}
                   className="hover:text-red text-blue/70"
                   title="Unhold (allow upgrades again)"
+                  aria-label="Unhold (allow upgrades again)"
                 >
-                  ✕
+                  <X />
                 </button>
               </span>
             ))}
@@ -1456,7 +1458,7 @@ function SelectiveUpgradeModal({ serverId, packages, allowPhased, onClose }: {
       <div className="bg-surface border border-border rounded-lg w-full max-w-2xl max-h-[85vh] flex flex-col">
         <div className="p-4 border-b border-border flex items-center justify-between">
           <h2 className="font-mono text-sm text-text-primary">Upgrade Selected Packages</h2>
-          <button onClick={onClose} className="text-text-muted hover:text-red">✕</button>
+          <button onClick={onClose} className="text-text-muted hover:text-red" aria-label="Close"><X /></button>
         </div>
 
         {!started ? (
@@ -1558,7 +1560,7 @@ function AutoremoveModal({ serverId, packages, knownPackages = [], onClose }: {
       <div className="bg-surface border border-border rounded-lg w-full max-w-2xl max-h-[85vh] flex flex-col">
         <div className="p-4 border-b border-border flex items-center justify-between">
           <h2 className="font-mono text-sm text-text-primary">Autoremove Packages</h2>
-          <button onClick={onClose} className="text-text-muted hover:text-red">✕</button>
+          <button onClick={onClose} className="text-text-muted hover:text-red" aria-label="Close"><X /></button>
         </div>
 
         {!started ? (
@@ -1577,7 +1579,7 @@ function AutoremoveModal({ serverId, packages, knownPackages = [], onClose }: {
               </p>
             )}
             <p className="text-xs text-amber">
-              ⚠️ These packages will be permanently removed from the server.
+              <TriangleAlert /> These packages will be permanently removed from the server.
             </p>
             <div className="flex gap-2">
               <button onClick={start} className="btn-danger">{label}</button>
@@ -1832,7 +1834,7 @@ function UpgradePanel({ serverId, server, onRefresh }: { serverId: number; serve
     <div className="space-y-3">
       {server.is_docker_host && runtimePkgs.length > 0 && (
         <div className="rounded border border-red/50 bg-red/10 px-4 py-3 text-sm space-y-2">
-          <p className="font-semibold text-red">🐳 Upgrade blocked — Docker host</p>
+          <p className="font-semibold text-red"><Container /> Upgrade blocked — Docker host</p>
           <p className="text-text-muted">
             <span className="font-mono text-red">{runtimePkgs.join(', ')}</span>{' '}
             are in the upgrade list. Upgrading these will restart Docker and kill this container mid-upgrade. <strong className="text-text-primary">Run Upgrade is disabled.</strong>
@@ -1845,12 +1847,12 @@ function UpgradePanel({ serverId, server, onRefresh }: { serverId: number; serve
       )}
       {server.is_docker_host && runtimeProbed && runtimePkgs.length === 0 && (server.latest_check?.packages_available ?? 0) > 0 && (
         <div className="rounded border border-purple/30 bg-purple/5 px-4 py-2 text-xs text-text-muted">
-          🐳 This is the Docker host. No container-runtime packages in the current upgrade list.
+          <Container /> This is the Docker host. No container-runtime packages in the current upgrade list.
         </div>
       )}
       {server.is_proxmox && (
         <div className="rounded border border-orange-500/40 bg-orange-500/5 px-4 py-3 text-sm space-y-2">
-          <p className="font-semibold text-orange-400">🔶 Proxmox VE node</p>
+          <p className="font-semibold text-orange-400"><ServerCog /> Proxmox VE node</p>
           <p className="text-text-muted text-xs">
             Proxmox VE uses <code className="font-mono bg-bg px-1 rounded">pveupgrade</code> which runs{' '}
             <code className="font-mono bg-bg px-1 rounded">apt dist-upgrade</code> with PVE-specific pre/post hooks.
@@ -1877,7 +1879,7 @@ function UpgradePanel({ serverId, server, onRefresh }: { serverId: number; serve
       )}
       {!running && server.snapshot_capability && server.snapshot_capability !== 'none' && (
         <div className="rounded border border-cyan/30 bg-cyan/5 px-3 py-2 text-xs text-cyan flex items-start gap-2">
-          <span>📸</span>
+          <Camera className="mt-0.5" />
           <div className="flex-1">
             <p className="font-medium">Snapshot-capable filesystem detected: <span className="font-mono">{server.snapshot_capability}</span></p>
             <p className="text-text-muted mt-0.5">
@@ -1908,10 +1910,10 @@ function UpgradePanel({ serverId, server, onRefresh }: { serverId: number; serve
                 ))}
               </div>
               {action === 'dist-upgrade' && (
-                <p className="text-xs text-amber mt-1">⚠️ dist-upgrade may remove or install packages.</p>
+                <p className="text-xs text-amber mt-1"><TriangleAlert /> dist-upgrade may remove or install packages.</p>
               )}
               {action === 'upgrade' && serverNeedsDist && (
-                <p className="text-xs text-red mt-1">⚠️ This server has kernel/kept-back packages — plain upgrade will skip them. Use dist-upgrade.</p>
+                <p className="text-xs text-red mt-1"><TriangleAlert /> This server has kernel/kept-back packages — plain upgrade will skip them. Use dist-upgrade.</p>
               )}
             </div>
             <label className="flex items-center gap-2 text-sm text-text-muted">
@@ -1976,7 +1978,7 @@ function UpgradePanel({ serverId, server, onRefresh }: { serverId: number; serve
           </div>
           {canOverrideWindow && overrideWindow && (
             <p className="text-xs text-red">
-              ⚠️ Maintenance window will be ignored — this upgrade runs immediately, even during a freeze. The override is recorded in the audit log.
+              <TriangleAlert /> Maintenance window will be ignored — this upgrade runs immediately, even during a freeze. The override is recorded in the audit log.
             </p>
           )}
         </div>
@@ -1987,14 +1989,14 @@ function UpgradePanel({ serverId, server, onRefresh }: { serverId: number; serve
         <div className="card p-3 space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs text-text-muted uppercase tracking-wide">Impact preview</span>
-            <button onClick={() => setImpact(null)} className="text-text-muted hover:text-text-primary text-xs">✕ close</button>
+            <button onClick={() => setImpact(null)} className="text-text-muted hover:text-text-primary text-xs"><X /> close</button>
           </div>
           {!impact.available ? (
             <p className="text-xs text-text-muted">{impact.detail || 'needrestart not available'}</p>
           ) : (
             <div className="space-y-1 text-xs font-mono">
               <p className={impact.reboot_required ? 'text-red' : 'text-green'}>
-                {impact.reboot_required ? '↻ Reboot required (kernel)' : '✓ No reboot required'}
+                {impact.reboot_required ? <><RotateCw /> Reboot required (kernel)</> : <><Check /> No reboot required</>}
                 {impact.kernel_current && impact.kernel_expected && impact.kernel_current !== impact.kernel_expected && (
                   <span className="text-text-muted"> — running {impact.kernel_current}, expected {impact.kernel_expected}</span>
                 )}
@@ -2017,7 +2019,7 @@ function UpgradePanel({ serverId, server, onRefresh }: { serverId: number; serve
         <div className="card p-3 space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs text-text-muted uppercase tracking-wide">Dry-run preview</span>
-            <button onClick={() => setShowDryRun(false)} className="text-text-muted hover:text-text-primary text-xs">✕ close</button>
+            <button onClick={() => setShowDryRun(false)} className="text-text-muted hover:text-text-primary text-xs"><X /> close</button>
           </div>
           <div
             ref={dryTermRef}
@@ -2238,7 +2240,7 @@ function HistoryTab({ serverId }: { serverId: number }) {
           >
             <div className="flex items-center gap-3 text-sm">
               <span className={h.status === 'success' ? 'text-green' : h.status === 'error' ? 'text-red' : h.status === 'skipped' ? 'text-text-muted' : 'text-cyan'}>
-                {h.status === 'success' ? '✓' : h.status === 'error' ? '✗' : h.status === 'skipped' ? '⤼' : '⚙'}
+                {h.status === 'success' ? <Check aria-label="success" /> : h.status === 'error' ? <X aria-label="error" /> : h.status === 'skipped' ? <SkipForward aria-label="skipped" /> : <LoaderCircle className="animate-spin" aria-label="running" />}
               </span>
               <span className="font-mono">{h.action}</span>
               <span className="text-text-muted">{formatDateTime(h.started_at)}</span>
@@ -2248,7 +2250,7 @@ function HistoryTab({ serverId }: { serverId: number }) {
               {h.initiated_by && <span className="font-mono">{h.initiated_by}</span>}
               {h.phased_updates && <span className="badge bg-blue/10 text-blue border border-blue/30">phased</span>}
               {h.snapshot_name && <span className="badge bg-cyan/10 text-cyan border border-cyan/30" title={h.snapshot_name}>snapshot</span>}
-              <span>{expanded === h.id ? '▲' : '▼'}</span>
+              {expanded === h.id ? <ChevronUp /> : <ChevronDown />}
             </div>
           </button>
           {expanded === h.id && (h.log_output || h.snapshot_name) && (
@@ -2332,7 +2334,7 @@ function StatsTab({ serverId }: { serverId: number }) {
   }, [serverId])
 
   if (loading) return <p className="text-text-muted text-sm py-8 text-center font-mono">Loading…</p>
-  if (error) return <div className="card border-red/40 bg-red/5 p-3 text-sm text-red font-mono">✗ Failed to load stats: {error}</div>
+  if (error) return <div className="card border-red/40 bg-red/5 p-3 text-sm text-red font-mono"><X /> Failed to load stats: {error}</div>
   if (data.length === 0) {
     // Be honest about *why* there's nothing to plot — a server whose upgrades all
     // failed has plenty of history, just none that belongs on this chart.
@@ -2886,7 +2888,7 @@ function AptReposTab({ serverId }: { serverId: number }) {
     <div className="space-y-4">
       {/* Warning */}
       <div className="flex items-start gap-2 bg-amber-500/10 border border-amber-500/30 rounded px-3 py-2 text-xs text-amber-400">
-        <span className="shrink-0 mt-0.5">⚠</span>
+        <TriangleAlert className="shrink-0 mt-0.5" />
         <span>
           Changes to apt sources take effect the next time{' '}
           <code className="bg-black/30 px-1 rounded">apt-get update</code> runs.
@@ -2960,8 +2962,8 @@ function AptReposTab({ serverId }: { serverId: number }) {
                   onKeyDown={e => { if (e.key === 'Enter') addNewFile(); if (e.key === 'Escape') setShowNewForm(false) }}
                   className="input text-xs py-0.5 w-40 font-mono"
                 />
-                <button onClick={addNewFile} className="text-xs text-green hover:text-green/80 px-1">✓</button>
-                <button onClick={() => setShowNewForm(false)} className="text-xs text-text-muted hover:text-text-primary px-1">✕</button>
+                <button onClick={addNewFile} className="text-xs text-green hover:text-green/80 px-1" title="Create file" aria-label="Create file"><Check /></button>
+                <button onClick={() => setShowNewForm(false)} className="text-xs text-text-muted hover:text-text-primary px-1" title="Cancel" aria-label="Cancel"><X /></button>
               </div>
             )}
 
@@ -2972,7 +2974,7 @@ function AptReposTab({ serverId }: { serverId: number }) {
               className="ml-auto px-2 py-1.5 text-xs -mb-px text-text-muted hover:text-text-primary transition-colors"
               title="Reload all files from server"
             >
-              {loading ? '↻…' : '↻ Reload'}
+              {loading ? <><RefreshCw className="animate-spin" />…</> : <><RefreshCw /> Reload</>}
             </button>
           </div>
 
@@ -3021,7 +3023,7 @@ function AptReposTab({ serverId }: { serverId: number }) {
                       className="btn-secondary text-xs py-1 disabled:opacity-40"
                       title="Load the version saved before your last edit back into the editor"
                     >
-                      ↺ Restore Previous
+                      <RotateCcw /> Restore Previous
                     </button>
                   )}
                   {currentFile.deletable && (
@@ -3033,7 +3035,7 @@ function AptReposTab({ serverId }: { serverId: number }) {
                       {deleting ? 'Deleting…' : 'Delete File'}
                     </button>
                   )}
-                  {saveOk && <span className="text-xs text-green">✓ Saved</span>}
+                  {saveOk && <span className="text-xs text-green"><Check /> Saved</span>}
                   {saveError && <span className="text-xs text-red-400">{saveError}</span>}
                 </div>
               )}
@@ -3070,14 +3072,14 @@ function AptReposTab({ serverId }: { serverId: number }) {
 
                   {lint.errors.length > 0 && (
                     <div className="bg-red-400/10 border border-red-400/30 rounded px-3 py-2 space-y-1">
-                      <p className="text-xs text-red-400 font-medium">✗ This will likely break apt — fix before saving:</p>
+                      <p className="text-xs text-red-400 font-medium"><X /> This will likely break apt — fix before saving:</p>
                       {lint.errors.map((e, i) => <p key={i} className="text-xs text-red-400">{e}</p>)}
                     </div>
                   )}
 
                   {lint.warnings.length > 0 && (
                     <div className="bg-amber-500/10 border border-amber-500/30 rounded px-3 py-2 space-y-2">
-                      <p className="text-xs text-amber-400 font-medium">⚠ Possible issues:</p>
+                      <p className="text-xs text-amber-400 font-medium"><TriangleAlert /> Possible issues:</p>
                       {lint.warnings.map((w, i) => <p key={i} className="text-xs text-amber-400">{w}</p>)}
                       {lint.errors.length === 0 && (
                         <label className="flex items-center gap-2 text-xs text-text-muted">
@@ -3128,7 +3130,7 @@ function AptReposTab({ serverId }: { serverId: number }) {
               </button>
               {testResult !== null && !testing && (
                 <span className={`text-xs font-medium ${testResult ? 'text-green' : 'text-red-400'}`}>
-                  {testResult ? '✓ Update succeeded' : '✗ Update failed — check sources above'}
+                  {testResult ? <><Check /> Update succeeded</> : <><X /> Update failed — check sources above</>}
                 </span>
               )}
             </div>
@@ -3216,7 +3218,7 @@ function HealthTab({ serverId }: { serverId: number }) {
               Failed services {data.failed_services.length > 0 && <span className="text-red">({data.failed_services.length})</span>}
             </h3>
             {data.failed_services.length === 0 ? (
-              <p className="text-sm text-green">✓ No failed services</p>
+              <p className="text-sm text-green"><Check /> No failed services</p>
             ) : (
               <table className="w-full text-xs font-mono">
                 <thead>
@@ -3252,7 +3254,7 @@ function HealthTab({ serverId }: { serverId: number }) {
           <div className="card p-4">
             <h3 className="text-xs uppercase tracking-wide text-text-muted mb-3">Recent boot errors</h3>
             {data.recent_errors.length === 0 ? (
-              <p className="text-sm text-green">✓ No high-priority errors since last boot</p>
+              <p className="text-sm text-green"><Check /> No high-priority errors since last boot</p>
             ) : (
               <pre className="bg-bg/50 rounded p-3 text-[11px] font-mono text-text-primary overflow-x-auto whitespace-pre-wrap max-h-72 overflow-y-auto">
                 {data.recent_errors.join('\n')}

@@ -7,6 +7,7 @@ import { useServersStore } from '@/hooks/useServers'
 import { useEscapeKey, hasEscapeLayer } from '@/hooks/useEscapeKey'
 import { toast } from '@/hooks/useToast'
 import { servers as serversApi } from '@/api/client'
+import { CornerDownLeft, Search } from 'lucide-react'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -595,7 +596,7 @@ export default function CommandPalette() {
       >
         {/* Search input */}
         <div className="flex items-center gap-2 px-3 py-2 border-b border-border">
-          <span className="text-text-muted text-sm" aria-hidden>⌕</span>
+          <Search className="text-text-muted text-sm" />
           <input
             ref={inputRef}
             type="text"
@@ -665,7 +666,7 @@ export default function CommandPalette() {
                         )}
                       </div>
                       {active && (
-                        <span className="text-[10px] text-text-muted font-mono shrink-0">↵</span>
+                        <CornerDownLeft className="text-[10px] text-text-muted shrink-0" />
                       )}
                     </button>
                   )

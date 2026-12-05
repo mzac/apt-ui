@@ -5,6 +5,7 @@ import { useJobStore } from '@/hooks/useJobStore'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { confirmDialog } from '@/hooks/useConfirm'
 import Convert from 'ansi-to-html'
+import { Check, CircleStop, Download, Hourglass, LoaderCircle, Minus, SkipForward, TriangleAlert, X } from 'lucide-react'
 
 const ansiConvert = new Convert({ escapeXML: true })
 
@@ -215,8 +216,11 @@ export default function UpgradeAllModal({ servers, onClose, onMinimize }: Props)
     }
   }
 
-  const statusIcon = (s: ServerProgress['status']) =>
-    ({ pending: '⏳', running: '⚙️', done: '✓', error: '✗', skipped: '⏭️', cancelled: '⏹️' }[s])
+  // Icon per server state; aria-label keeps the state readable without the glyph.
+  const statusIcon = (s: ServerProgress['status']) => {
+    const Icon = { pending: Hourglass, running: LoaderCircle, done: Check, error: X, skipped: SkipForward, cancelled: CircleStop }[s]
+    return <Icon className={s === 'running' ? 'animate-spin' : undefined} aria-label={s} />
+  }
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
@@ -239,12 +243,13 @@ export default function UpgradeAllModal({ servers, onClose, onMinimize }: Props)
                 onClick={onMinimize}
                 className="text-text-muted hover:text-text-primary text-lg leading-none"
                 title="Minimize"
+                aria-label="Minimize"
               >
-                ─
+                <Minus />
               </button>
             )}
             {(!started || done) && (
-              <button onClick={handleClose} className="text-text-muted hover:text-red">✕</button>
+              <button onClick={handleClose} className="text-text-muted hover:text-red" aria-label="Close"><X /></button>
             )}
           </div>
         </div>
@@ -261,7 +266,7 @@ export default function UpgradeAllModal({ servers, onClose, onMinimize }: Props)
             {needsDistUpgrade && (
               <div className="rounded border border-amber/30 bg-amber/5 px-3 py-2 text-xs space-y-1">
                 <p className="font-medium text-amber">
-                  ⚠ {serversNeedingDist.length} server{serversNeedingDist.length > 1 ? 's' : ''} require dist-upgrade
+                  <TriangleAlert /> {serversNeedingDist.length} server{serversNeedingDist.length > 1 ? 's' : ''} require dist-upgrade
                 </p>
                 <p className="text-text-muted">
                   These servers have packages that would be skipped by plain <span className="font-mono">apt-get upgrade</span> —
@@ -299,10 +304,10 @@ export default function UpgradeAllModal({ servers, onClose, onMinimize }: Props)
                 ))}
               </div>
               {action === 'dist-upgrade' && (
-                <p className="text-xs text-amber">⚠️ dist-upgrade may remove or install packages to resolve dependencies.</p>
+                <p className="text-xs text-amber"><TriangleAlert /> dist-upgrade may remove or install packages to resolve dependencies.</p>
               )}
               {action === 'upgrade' && needsDistUpgrade && (
-                <p className="text-xs text-red">⚠️ Switching to plain upgrade will skip kernel/kept-back packages on the listed servers.</p>
+                <p className="text-xs text-red"><TriangleAlert /> Switching to plain upgrade will skip kernel/kept-back packages on the listed servers.</p>
               )}
             </div>
 
@@ -363,7 +368,7 @@ export default function UpgradeAllModal({ servers, onClose, onMinimize }: Props)
                     }`}
                     style={{ borderColor: active ? borderColor : undefined }}
                   >
-                    <span>{statusIcon(p?.status || 'pending')}</span>
+                    {statusIcon(p?.status || 'pending')}
                     <span className="truncate max-w-[100px]">{s.name}</span>
                     {p?.packagesUpgraded != null && <span className="text-text-muted">{p.packagesUpgraded}↑</span>}
                   </button>
@@ -391,12 +396,12 @@ export default function UpgradeAllModal({ servers, onClose, onMinimize }: Props)
             {done && (
               <div className="space-y-2">
                 {runCancelled && (
-                  <p className="text-xs text-text-muted">⏹️ Run stopped — servers not yet started were skipped.</p>
+                  <p className="text-xs text-text-muted"><CircleStop /> Run stopped — servers not yet started were skipped.</p>
                 )}
                 <div className="flex items-center gap-2">
                   <button onClick={handleClose} className="btn-primary">Done</button>
                   <button onClick={downloadLog} className="btn-secondary text-sm" title="Save the combined fleet output as a .log file">
-                    ⤓ Download log
+                    <Download /> Download log
                   </button>
                 </div>
               </div>

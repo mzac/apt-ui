@@ -4,6 +4,14 @@ All notable changes to apt-ui are documented here.
 
 ---
 
+## [Unreleased]
+
+### Changed
+
+- **Icons instead of emoji** ([#110](https://github.com/mzac/apt-ui/issues/110)). The emoji and symbol characters used as icons across the interface (`🕒 EOL`, `💾 /boot`, `⚠ drift`, `🐳 docker`, `↻ reboot`, `✎`, `▭ Cards` / `≣ List`, the per-distro emoji and so on) are now drawn with one consistent line-icon set ([Lucide](https://lucide.dev)). Icons take the colour of the text around them and look the same in every browser and OS, where emoji used to render differently on each platform. Hover text and screen-reader labels are unchanged, and icon-only buttons that had none (edit, close, save/cancel on group and tag rows) now have one. Arrows that are data rather than icons stay as text: the `12↑` update count, the `old → new` version change, and the `✓ / ✗` markers inside streamed terminal output.
+
+---
+
 ## [2026.11.22-01] — 2026-11-22
 
 ### Added

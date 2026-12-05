@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom'
 import { useToastStore } from '@/hooks/useToast'
+import { X } from 'lucide-react'
 
 const styles: Record<string, string> = {
   success: 'border-green/40 bg-green/10 text-green',
@@ -24,7 +25,7 @@ export default function ToastHost() {
             aria-label="Dismiss notification"
             className="shrink-0 opacity-70 hover:opacity-100"
           >
-            ✕
+            <X />
           </button>
         </div>
       ))}

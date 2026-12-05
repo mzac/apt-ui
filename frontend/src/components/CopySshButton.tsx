@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Check } from 'lucide-react'
 
 interface Props {
   username: string
@@ -52,7 +53,7 @@ export default function CopySshButton({ username, hostname, port = 22, className
       className={`inline-flex items-center justify-center text-text-muted hover:text-cyan transition-colors ${className ?? ''}`}
     >
       {copied ? (
-        <span className="text-green text-xs">✓</span>
+        <Check className="text-green text-xs" />
       ) : (
         <svg viewBox="0 0 16 16" fill="currentColor" className="w-3.5 h-3.5">
           <path d="M4 1.5A1.5 1.5 0 0 1 5.5 0h7A1.5 1.5 0 0 1 14 1.5v9a1.5 1.5 0 0 1-1.5 1.5H10v-1h2.5a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5h-7a.5.5 0 0 0-.5.5V4H4V1.5z" />

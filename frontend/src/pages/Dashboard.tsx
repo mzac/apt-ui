@@ -23,21 +23,25 @@ import DriftModal from '@/components/DriftModal'
 import CopySshButton from '@/components/CopySshButton'
 import { relativeTime, isStale } from '@/utils/datetime'
 import { PieChart, Pie, Cell, Tooltip as ReTooltip } from 'recharts'
+import { Check, CircleArrowUp, Clock, Container, Cpu, Group, HardDrive, LayoutGrid, List, LoaderCircle, Lock, Monitor, Pause, Pencil, Play, RefreshCw, RotateCw, ServerIcon, ShieldOff, TriangleAlert, X, Zap } from 'lucide-react'
 
 /** Opens Settings → Servers with the Add Server dialog already showing. */
 const ADD_SERVER_URL = '/settings?tab=Servers&add=1'
 
-function osIcon(osInfo: string | null): string {
-  if (!osInfo) return '🖥'
+// One server glyph tinted per distro (issue #110 — it used to be a different
+// emoji per distro). The os_info text always sits next to it, so the colour is
+// only a visual cue and carries no meaning of its own.
+function osIcon(osInfo: string | null) {
+  if (!osInfo) return <Monitor className="mr-1" />
   const s = osInfo.toLowerCase()
-  if (s.includes('ubuntu')) return '🟠'
-  if (s.includes('raspbian') || s.includes('raspberry')) return '🍓'
-  if (s.includes('debian')) return '🌀'
-  if (s.includes('fedora')) return '🎩'
-  if (s.includes('arch')) return '🔵'
-  if (s.includes('alpine')) return '🏔'
-  if (s.includes('proxmox')) return '🔶'
-  return '🐧'
+  const tint =
+    s.includes('ubuntu') ? 'text-amber'
+    : s.includes('raspbian') || s.includes('raspberry') ? 'text-red'
+    : s.includes('debian') ? 'text-red/80'
+    : s.includes('fedora') || s.includes('arch') || s.includes('alpine') ? 'text-blue'
+    : s.includes('proxmox') ? 'text-amber'
+    : 'text-text-muted'
+  return <ServerIcon className={`mr-1 ${tint}`} />
 }
 
 // Mirrors the backend's own target selection for /api/ws/upgrade-all
@@ -478,7 +482,7 @@ export default function Dashboard() {
           stale data below is still rendered, so this only offers a retry. */}
       {loadError && initialLoaded && (
         <div className="px-4 py-2 bg-red/10 border border-red/30 rounded text-red text-sm flex items-center gap-2">
-          <span>⚠ {loadError}</span>
+          <span><TriangleAlert /> {loadError}</span>
           <button onClick={() => load()} className="btn-secondary text-xs ml-auto">Retry</button>
         </div>
       )}
@@ -701,7 +705,7 @@ export default function Dashboard() {
           className={`btn-secondary text-xs ${groupView ? 'bg-surface-2' : ''}`}
           title="Group by server group"
         >
-          ⊞ Group
+          <Group /> Group
         </button>
         )}
         {showButton('density') && (
@@ -710,7 +714,7 @@ export default function Dashboard() {
           className={`btn-secondary text-xs ${density === 'compact' ? 'bg-surface-2' : ''}`}
           title="Toggle compact list view"
         >
-          {density === 'compact' ? '▭ Cards' : '≣ List'}
+          {density === 'compact' ? <><LayoutGrid /> Cards</> : <><List /> List</>}
         </button>
         )}
         {showButton('refresh-all') && (
@@ -772,7 +776,7 @@ export default function Dashboard() {
       {/* Check-all progress banner */}
       {checkingAll && (
         <div className="bg-cyan/10 border border-cyan/30 rounded px-3 py-2 text-sm text-cyan font-mono flex items-center gap-2">
-          <span className="animate-pulse">⚙</span>
+          <LoaderCircle className="animate-spin" />
           <span>
             Checking… {checkProgress.done}/{checkProgress.total}
             {checkProgress.current.length > 0 && (
@@ -913,7 +917,7 @@ export default function Dashboard() {
           <button onClick={() => bulkSetEnabled(true)} className="btn-secondary text-xs">Enable</button>
           <button onClick={() => bulkSetEnabled(false)} className="btn-secondary text-xs">Disable</button>
           <span className="w-px h-5 bg-border mx-1" />
-          <button onClick={() => setSelectedIds(new Set())} className="text-text-muted hover:text-text-primary text-xs" title="Clear selection">✕ Clear</button>
+          <button onClick={() => setSelectedIds(new Set())} className="text-text-muted hover:text-text-primary text-xs" title="Clear selection"><X /> Clear</button>
         </div>
       )}
 
@@ -1075,7 +1079,7 @@ function UpdatesSummaryModal({ servers, onClose }: { servers: Server[]; onClose:
           />
           <div className="ml-auto flex items-center gap-2">
             <button onClick={copyList} disabled={!pkgMap} className="btn-secondary text-xs py-1 disabled:opacity-50">
-              {copied ? 'Copied ✓' : 'Copy'}
+              {copied ? <>Copied <Check /></> : 'Copy'}
             </button>
             <button onClick={downloadCsv} disabled={!pkgMap} className="btn-secondary text-xs py-1 disabled:opacity-50">Export CSV</button>
           </div>
@@ -1124,7 +1128,7 @@ function UpdatesSummaryModal({ servers, onClose }: { servers: Server[]; onClose:
                 {/* Flags */}
                 {(c.reboot_required || c.held_packages > 0 || c.autoremove_count > 0) && (
                   <div className="flex gap-1 flex-wrap">
-                    {c.reboot_required && <span className="badge bg-amber/10 text-amber border border-amber/30 text-xs">↻ reboot required</span>}
+                    {c.reboot_required && <span className="badge bg-amber/10 text-amber border border-amber/30 text-xs"><RotateCw /> reboot required</span>}
                     {c.held_packages > 0 && <span className="badge bg-blue/10 text-blue border border-blue/30 text-xs">{c.held_packages} held</span>}
                     {c.autoremove_count > 0 && <span className="badge bg-surface-2 text-text-muted border border-border text-xs">{c.autoremove_count} autoremovable</span>}
                   </div>
@@ -1141,7 +1145,7 @@ function UpdatesSummaryModal({ servers, onClose }: { servers: Server[]; onClose:
                   <div className="space-y-0.5">
                     {secPkgs.map(p => (
                       <div key={p.name} className="flex items-baseline gap-2 text-xs font-mono py-0.5 px-2 rounded bg-red/5">
-                        <span className="text-red shrink-0">🔒</span>
+                        <Lock className="text-red shrink-0" aria-label="security update" />
                         <span className="text-text-primary font-medium">{p.name}</span>
                         <span className="text-text-muted shrink-0">{p.current_version} → <span className="text-green">{p.available_version}</span></span>
                         {p.is_phased && <span className="badge bg-blue/10 text-blue border border-blue/30 text-xs shrink-0">phased</span>}
@@ -1201,7 +1205,7 @@ function RebootButton({ serverId, serverName, className = '' }: {
           disabled={rebooting}
           className={`btn-secondary text-xs py-0.5 text-amber border-amber/40 hover:border-amber/70 ${className}`}
         >
-          {rebooting ? 'Rebooting…' : '↻ Reboot'}
+          {rebooting ? 'Rebooting…' : <><RotateCw /> Reboot</>}
         </button>
         {result && <span className="text-xs font-mono text-text-muted">{result}</span>}
       </span>
@@ -1216,7 +1220,7 @@ function RebootButton({ serverId, serverName, className = '' }: {
             onClick={e => e.stopPropagation()}
           >
             <div className="flex items-center gap-3">
-              <span className="text-2xl">↻</span>
+              <RotateCw className="text-2xl text-amber" />
               <div>
                 <h3 className="text-text-primary font-medium">Confirm Reboot</h3>
                 <p className="text-text-muted text-sm">This will immediately reboot <span className="font-mono text-amber">{serverName}</span>.</p>
@@ -1278,7 +1282,7 @@ function ServerRow({ server: s, checking, onCheck, onToggleEnabled, reachable, s
         )}
         {c && c.status !== 'error' && c.packages_available === 0 && <span className="text-green">up to date</span>}
         {!c && <span className="text-text-muted">unknown</span>}
-        {c?.reboot_required && <span title="reboot required" className="text-amber">↻</span>}
+        {c?.reboot_required && <span title="reboot required" className="text-amber"><RotateCw aria-label="reboot required" /></span>}
       </div>
       <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
         {showButton('card-check') && <button onClick={onCheck} disabled={checking} className="btn-secondary text-xs py-0.5 px-2 disabled:opacity-50">{checking ? '…' : 'Check'}</button>}
@@ -1369,7 +1373,7 @@ function ServerCard({ server: s, checking, onCheck, onToggleEnabled, reachable, 
           {(s.os_info || containerRuntime(s.virt_type)) && (
             <div className="flex items-center gap-1.5 text-xs text-text-muted font-mono min-w-0">
               {s.os_info && (
-                <span className="truncate"><span className="mr-1">{osIcon(s.os_info)}</span>{s.os_info}</span>
+                <span className="truncate">{osIcon(s.os_info)}{s.os_info}</span>
               )}
               <ContainerBadge virtType={s.virt_type} />
             </div>
@@ -1400,9 +1404,9 @@ function ServerCard({ server: s, checking, onCheck, onToggleEnabled, reachable, 
               )}
             </div>
           ) : c?.packages_available === 0 && c?.status === 'success' ? (
-            <span className="text-xs text-green font-mono mt-1">✓ ok</span>
+            <span className="text-xs text-green font-mono mt-1"><Check /> ok</span>
           ) : c?.status === 'error' ? (
-            <span className="text-xs text-red font-mono mt-1" title={c.error_message || ''}>✗ err</span>
+            <span className="text-xs text-red font-mono mt-1" title={c.error_message || ''}><X /> err</span>
           ) : null}
 
           {/* Hardware stats */}
@@ -1428,34 +1432,34 @@ function ServerCard({ server: s, checking, onCheck, onToggleEnabled, reachable, 
 
         const statusItems: React.ReactNode[] = [
           s.is_docker_host
-            ? <span key="docker" className="text-purple" title="Docker host — upgrading container runtimes may disrupt this dashboard">🐳 docker</span>
+            ? <span key="docker" className="text-purple" title="Docker host — upgrading container runtimes may disrupt this dashboard"><Container /> docker</span>
             : null,
           s.apt_proxy
-            ? <span key="proxy" className="text-cyan" title={`apt proxy: ${s.apt_proxy === 'auto-apt-proxy' ? 'auto-apt-proxy (DNS)' : s.apt_proxy}`}>⚡ proxy</span>
+            ? <span key="proxy" className="text-cyan" title={`apt proxy: ${s.apt_proxy === 'auto-apt-proxy' ? 'auto-apt-proxy (DNS)' : s.apt_proxy}`}><Zap /> proxy</span>
             : null,
           c?.reboot_required
-            ? <span key="reboot" className="text-amber">↻ reboot</span>
+            ? <span key="reboot" className="text-amber"><RotateCw /> reboot</span>
             : null,
           // Read-only / overlay root filesystem (issue #86)
           s.root_fs_mode === 'overlay'
-            ? <span key="rootfs" className="text-red" title="Root filesystem is a RAM-backed overlay — package changes would be lost at reboot, so upgrades are blocked">🔒 overlay</span>
+            ? <span key="rootfs" className="text-red" title="Root filesystem is a RAM-backed overlay — package changes would be lost at reboot, so upgrades are blocked"><Lock /> overlay</span>
             : s.root_fs_mode === 'ro'
               ? <span key="rootfs" className={s.allow_readonly_root ? 'text-blue' : 'text-amber'}
                   title={s.allow_readonly_root
                     ? 'Root filesystem is read-only — upgrades allowed (you remount it read-write, e.g. via hooks)'
-                    : 'Root filesystem is read-only — upgrades are blocked'}>🔒 read-only</span>
+                    : 'Root filesystem is read-only — upgrades are blocked'}><Lock /> read-only</span>
               : null,
           c?.warning_message
-            ? <span key="stale" className="text-amber" title={c.warning_message}>⚠ stale</span>
+            ? <span key="stale" className="text-amber" title={c.warning_message}><TriangleAlert /> stale</span>
             : null,
           s.eeprom_update_available === 'update_available'
-            ? <span key="eeprom" className="text-amber" title="EEPROM firmware update available">⬆ eeprom</span>
+            ? <span key="eeprom" className="text-amber" title="EEPROM firmware update available"><CircleArrowUp /> eeprom</span>
             : null,
           s.eeprom_update_available === 'update_staged'
-            ? <span key="eeprom-s" className="text-blue" title="EEPROM update staged — reboot to apply">⬆ eeprom*</span>
+            ? <span key="eeprom-s" className="text-blue" title="EEPROM update staged — reboot to apply"><CircleArrowUp /> eeprom*</span>
             : null,
           (s.auto_security_updates === 'disabled' || s.auto_security_updates === 'not_installed')
-            ? <span key="autosec" className="text-red/80" title={s.auto_security_updates === 'not_installed' ? 'unattended-upgrades not installed' : 'Auto security updates disabled'}>🛡 no-auto</span>
+            ? <span key="autosec" className="text-red/80" title={s.auto_security_updates === 'not_installed' ? 'unattended-upgrades not installed' : 'Auto security updates disabled'}><ShieldOff /> no-auto</span>
             : null,
           c && c.held_packages > 0
             ? <span key="held" className="text-blue">{c.held_packages} held</span>
@@ -1471,7 +1475,7 @@ function ServerCard({ server: s, checking, onCheck, onToggleEnabled, reachable, 
             const ageDays = Math.floor((Date.now() - new Date(s.kernel_install_date).getTime()) / 86400000)
             if (ageDays < 60) return null
             const colorClass = ageDays >= 180 ? 'text-red' : 'text-amber/70'
-            return <span key="kernel-age" className={colorClass} title={`Running kernel installed ${ageDays} days ago`}>🐧 {ageDays}d</span>
+            return <span key="kernel-age" className={colorClass} title={`Running kernel installed ${ageDays} days ago`}><Cpu /> {ageDays}d</span>
           })(),
           (() => {
             // OS EOL countdown badge (issue #57): show when EOL < 365 days away
@@ -1490,8 +1494,8 @@ function ServerCard({ server: s, checking, onCheck, onToggleEnabled, reachable, 
               ? `OS reached end-of-life on ${dateStr} (${Math.abs(s.os_eol_days_remaining)} days ago)${isUbuntu ? ' — ESM available via Ubuntu Pro' : ''}`
               : `OS end-of-life on ${dateStr} (${s.os_eol_days_remaining} days)${isUbuntu ? ' — ESM available via Ubuntu Pro' : ''}`
             const label = s.os_eol_days_remaining < 0
-              ? `🕒 EOL`
-              : `🕒 ${s.os_eol_days_remaining}d`
+              ? <><Clock /> EOL</>
+              : <><Clock /> {s.os_eol_days_remaining}d</>
             return <span key="os-eol" className={colorClass} title={tip}>{label}</span>
           })(),
           (() => {
@@ -1499,7 +1503,7 @@ function ServerCard({ server: s, checking, onCheck, onToggleEnabled, reachable, 
             if (s.boot_free_mb == null || s.boot_total_mb == null) return null
             const pct = s.boot_total_mb > 0 ? (s.boot_free_mb / s.boot_total_mb) * 100 : 100
             if (s.boot_free_mb >= 100 && pct >= 10) return null
-            return <span key="boot-low" className="text-red" title={`/boot has only ${s.boot_free_mb} MB free (${pct.toFixed(0)}% of ${s.boot_total_mb} MB) — run autoremove to clear old kernels`}>💾 /boot {s.boot_free_mb}M</span>
+            return <span key="boot-low" className="text-red" title={`/boot has only ${s.boot_free_mb} MB free (${pct.toFixed(0)}% of ${s.boot_total_mb} MB) — run autoremove to clear old kernels`}><HardDrive /> /boot {s.boot_free_mb}M</span>
           })(),
           (() => {
             // Config drift badge (issue #62): unmerged conffiles left by upgrades.
@@ -1513,7 +1517,7 @@ function ServerCard({ server: s, checking, onCheck, onToggleEnabled, reachable, 
                 className="text-amber hover:text-amber/80 hover:underline cursor-pointer"
                 title={`${s.drift_count} unmerged conffile(s) (.dpkg-dist/.ucf-dist/.dpkg-new) — click to review and reconcile`}
               >
-                ⚠ drift {s.drift_count}
+                <TriangleAlert /> drift {s.drift_count}
               </button>
             )
           })(),
@@ -1554,7 +1558,7 @@ function ServerCard({ server: s, checking, onCheck, onToggleEnabled, reachable, 
           title={isStale(c?.checked_at, 24) ? 'Last check was over 24h ago' : undefined}
         >
           {relativeTime(c?.checked_at)}
-          {isStale(c?.checked_at, 24) && ' ⚠'}
+          {isStale(c?.checked_at, 24) && <> <TriangleAlert /></>}
         </span>
         <div className="flex gap-1 flex-wrap justify-end items-center">
           {showButton('card-enable') && (
@@ -1567,7 +1571,7 @@ function ServerCard({ server: s, checking, onCheck, onToggleEnabled, reachable, 
             }`}
             title={s.is_enabled ? 'Disable server' : 'Enable server'}
           >
-            {s.is_enabled ? '⏸' : '▶'}
+            {s.is_enabled ? <Pause /> : <Play />}
           </button>
           )}
           {showButton('card-check') && (
@@ -1595,8 +1599,8 @@ function ServerCard({ server: s, checking, onCheck, onToggleEnabled, reachable, 
             </span>
           )}
           {showButton('card-edit') && (
-          <Link to={`/servers/${s.id}`} state={{ openEdit: true }} onClick={e => e.stopPropagation()} className="btn-secondary text-xs py-0.5">
-            ✎
+          <Link to={`/servers/${s.id}`} state={{ openEdit: true }} onClick={e => e.stopPropagation()} className="btn-secondary text-xs py-0.5" title="Edit server" aria-label="Edit server">
+            <Pencil />
           </Link>
           )}
         </div>
@@ -1763,7 +1767,7 @@ function AptCacheDetailModal({ onClose }: { onClose: () => void }) {
       <div className="card w-full max-w-4xl max-h-[80vh] flex flex-col shadow-2xl">
         <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
           <h2 className="font-mono text-sm font-medium text-text-primary">apt-cacher-ng</h2>
-          <button onClick={onClose} className="text-text-muted hover:text-text-primary text-lg leading-none">✕</button>
+          <button onClick={onClose} className="text-text-muted hover:text-text-primary text-lg leading-none" aria-label="Close"><X /></button>
         </div>
         <div className="overflow-y-auto p-4">
           <AptCacheWidget />
@@ -1842,7 +1846,7 @@ export function AptCacheWidget() {
     <div className="space-y-2">
       <div className="flex items-center gap-2">
         <h2 className="text-xs uppercase tracking-wide text-text-muted font-medium">apt-cacher-ng</h2>
-        <button onClick={reload} className="text-text-muted/50 hover:text-text-muted text-xs transition-colors" title="Refresh">↻</button>
+        <button onClick={reload} className="text-text-muted/50 hover:text-text-muted text-xs transition-colors" title="Refresh" aria-label="Refresh"><RefreshCw /></button>
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
         {servers.map(s => <AptCacheCard key={s.id} s={s} />)}

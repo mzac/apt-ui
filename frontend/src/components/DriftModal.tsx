@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { toast } from '@/hooks/useToast'
 import type { Server } from '@/types'
+import { TriangleAlert, X } from 'lucide-react'
 
 interface Props {
   server: Server
@@ -48,9 +49,9 @@ export default function DriftModal({ server, onClose }: Props) {
         {/* Header */}
         <div className="p-4 border-b border-border flex items-center justify-between">
           <h2 className="font-mono text-sm text-text-primary">
-            <span className="text-amber">⚠ Config drift</span> — {server.name}
+            <span className="text-amber"><TriangleAlert /> Config drift</span> — {server.name}
           </h2>
-          <button onClick={onClose} className="text-text-muted hover:text-red" aria-label="Close">✕</button>
+          <button onClick={onClose} className="text-text-muted hover:text-red" aria-label="Close"><X /></button>
         </div>
 
         {/* Body */}

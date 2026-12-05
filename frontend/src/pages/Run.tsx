@@ -3,6 +3,7 @@ import { servers as serversApi } from '@/api/client'
 import type { Server } from '@/types'
 import { toast } from '@/hooks/useToast'
 import { useAuthStore } from '@/hooks/useAuth'
+import { Star } from 'lucide-react'
 
 // Safe fleet command runner (issue #62): run an allowlisted command across selected
 // servers and group identical outputs ("47 said X, 3 said Y").
@@ -139,7 +140,7 @@ export default function Run() {
             <datalist id="cmd-allow">{ALLOWLISTED.map(c => <option key={c} value={c} />)}</datalist>
           </div>
           <button onClick={savePreset} disabled={!command.trim() || presets.includes(command.trim())} className="btn-secondary text-sm" title="Save this command as a preset">
-            ☆ Save preset
+            <Star /> Save preset
           </button>
           <button onClick={run} disabled={running || selected.size === 0} className="btn-primary text-sm">
             {running ? 'Running…' : `Run on ${selected.size}`}
