@@ -230,8 +230,7 @@ export interface AuthEvent {
 
 export interface ServerCommands {
   connection: string
-  conffile_action: string         // configured policy (Settings → Schedule)
-  manual_conffile_action: string  // what the Upgrade buttons use
+  conffile_action: string  // configured policy (Settings → Schedule), used by every upgrade
   sections: {
     title: string
     description: string | null

@@ -260,7 +260,8 @@ class PackageSearchResult(BaseModel):
 class UpgradeRequest(BaseModel):
     action: Literal["upgrade", "dist-upgrade"] = "upgrade"
     allow_phased: bool = False
-    conffile_action: str = "confdef_confold"  # "confdef_confold" | "confold" | "confnew"
+    # "confdef_confold" | "confold" | "confnew"; unset → the configured policy
+    conffile_action: Optional[str] = None
     reboot_if_required: bool = False  # auto-reboot after successful upgrade if /var/run/reboot-required exists
 
 

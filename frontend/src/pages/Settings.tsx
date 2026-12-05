@@ -2468,6 +2468,7 @@ function PreferencesTab() {
           </select>
           <p className="text-xs text-text-muted">
             Controls what happens when a package ships a new version of a config file you have modified (e.g. <span className="font-mono">/etc/motd</span>, <span className="font-mono">/etc/ssh/sshd_config</span>). The safe default keeps your existing file.
+            Applies to every upgrade: the Upgrade buttons, Upgrade All, selected-package upgrades, scheduled auto-upgrades, rollouts and the API.
           </p>
         </div>
       </section>

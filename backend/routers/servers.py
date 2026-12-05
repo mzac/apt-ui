@@ -23,9 +23,7 @@ from backend.schemas import (
     CheckAllProgress, GroupRef, ServerCreate, ServerOrderUpdate, ServerOut, ServerUpdate,
     LatestCheckOut, TagOut,
 )
-from backend.ssh_manager import (
-    DEFAULT_CONFFILE_ACTION, apt_prefix, conffile_opts, test_connection, run_command, sudo_prefix,
-)
+from backend.ssh_manager import apt_prefix, conffile_opts, test_connection, run_command, sudo_prefix
 from backend.timeutil import utc_iso
 
 router = APIRouter(prefix="/api/servers", tags=["servers"])
@@ -702,21 +700,16 @@ async def server_commands(
     Built by the same functions the real code paths call, so it can't drift
     from what actually runs. Nothing here is editable or executable.
     """
-    from backend.models import ScheduleConfig
     from backend.update_checker import check_commands
     from backend.upgrade_manager import (
         _build_upgrade_command, build_autoremove_command, build_selective_command,
+        resolve_conffile_action,
     )
 
     server = await _get_server_or_404(server_id, db)
-    cfg = (await db.execute(select(ScheduleConfig).where(ScheduleConfig.id == 1))).scalar_one_or_none()
-    # Not every path uses the configured conffile policy: the scheduled
-    # auto-upgrade, rollouts and the selected-packages upgrade do, but the
-    # manual Upgrade / Upgrade All sockets default to the built-in policy and
-    # the UI sends no override. Show each command with the policy it really
-    # gets, so copying one never does something the button wouldn't.
-    configured = (cfg.conffile_action if cfg else None) or DEFAULT_CONFFILE_ACTION
-    manual = DEFAULT_CONFFILE_ACTION
+    # The same resolution every upgrade path uses (buttons, Upgrade All,
+    # scheduled, rollouts, /api/v1), so the preview shows the real policy.
+    conffile_action = await resolve_conffile_action(db, None)
     sudo = sudo_prefix(server)
     check = check_commands(server)
     phased = " -o APT::Get::Always-Include-Phased-Updates=true"
@@ -726,8 +719,7 @@ async def server_commands(
 
     return {
         "connection": f"ssh -p {server.ssh_port} {server.username}@{server.hostname}",
-        "conffile_action": configured,
-        "manual_conffile_action": manual,
+        "conffile_action": conffile_action,
         "sections": [
             {
                 "title": "Update check",
@@ -747,15 +739,10 @@ async def server_commands(
                 "description": "Upgrade buttons, Upgrade All and the scheduled auto-upgrade. "
                                "When \"run apt-get update first\" is on, the refresh step above runs before it.",
                 "commands": [
-                    cmd("Upgrade (button / Upgrade All)", _build_upgrade_command(server, "upgrade", False, manual)),
-                    cmd("Dist-upgrade (button / Upgrade All)",
-                        _build_upgrade_command(server, "dist-upgrade", False, manual)),
-                    cmd("Scheduled auto-upgrade and rollouts",
-                        _build_upgrade_command(server, "upgrade", False, configured),
-                        None if configured == manual else
-                        f"Uses the configured conffile policy ({configured}); the buttons above use {manual}."),
+                    cmd("Upgrade", _build_upgrade_command(server, "upgrade", False, conffile_action)),
+                    cmd("Dist-upgrade", _build_upgrade_command(server, "dist-upgrade", False, conffile_action)),
                     cmd("Upgrade selected packages",
-                        build_selective_command(server, [], False, configured, _placeholder=True)),
+                        build_selective_command(server, [], False, conffile_action, _placeholder=True)),
                     cmd("Include phased updates", phased.strip(),
                         "Appended to the commands above when phased updates are allowed."),
                 ],

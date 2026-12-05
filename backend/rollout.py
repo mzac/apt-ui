@@ -203,7 +203,7 @@ async def start_auto_upgrade_rollout(
     *,
     action: str,
     allow_phased: bool,
-    conffile_action: str,
+    conffile_action: str | None,
     canary: bool,
     ring_delay_hours: int,
     initiated_by: str | None = None,
@@ -266,7 +266,7 @@ async def queue_server_for_next_window(
     *,
     action: str,
     allow_phased: bool,
-    conffile_action: str,
+    conffile_action: str | None,
     initiated_by: str | None = None,
 ) -> tuple[Rollout, RolloutStep] | None:
     """Persist a single-server, single-step rollout scheduled for the next
@@ -402,7 +402,7 @@ async def _execute_step(rollout_id: int, step_index: int) -> None:
         cfg = json.loads(rollout.config_json or "{}")
         action = cfg.get("action", "upgrade")
         allow_phased = cfg.get("allow_phased", False)
-        conffile_action = cfg.get("conffile_action", "confdef_confold")
+        conffile_action = cfg.get("conffile_action")  # None → resolved at run time
         canary = cfg.get("canary", False)
         ring_delay_hours = cfg.get("ring_delay_hours", 24)
 
