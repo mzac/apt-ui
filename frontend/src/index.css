@@ -64,6 +64,18 @@ html.light {
     border-color: var(--app-border);
   }
 
+  /* lucide-react icons (issue #110): every one carries the `lucide` class, so
+     they size to the surrounding text by default — 1em, sitting on the text
+     baseline like the emoji they replaced. A size-* utility still overrides
+     this, since utilities outrank the base layer. */
+  svg.lucide {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.125em;
+    flex-shrink: 0;
+  }
+
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;

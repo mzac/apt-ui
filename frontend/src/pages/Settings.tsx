@@ -8,6 +8,7 @@ import { useAuthStore } from '@/hooks/useAuth'
 import { confirmDialog } from '@/hooks/useConfirm'
 import { toast } from '@/hooks/useToast'
 import NotificationDestinations from '@/components/NotificationDestinations'
+import { Check, ChevronDown, ChevronRight, KeyRound, Pencil, TriangleAlert, X, Zap } from 'lucide-react'
 
 // Personal settings (password, 2FA, API tokens, display) live on /account, reached
 // from the username menu — this page is fleet configuration only (issue #105).
@@ -57,6 +58,16 @@ function hasUnsavedChanges(): boolean {
 function formDiffers<T extends object>(base: T | null, form: Partial<T>): boolean {
   if (!base) return false
   return (Object.keys(form) as (keyof T)[]).some(k => form[k] !== base[k])
+}
+
+/** Test-send results are kept as strings that start with ✓ / ✗ (callers colour
+ *  by that prefix); render the marker as an icon instead (issue #110). Lucide hides an
+ *  unlabelled icon from screen readers, so the label carries the outcome —
+ *  a failure is otherwise just a bare exception string. */
+function StatusText({ text }: { text: string }) {
+  if (text.startsWith('✓ ')) return <><Check aria-label="Succeeded:" /> {text.slice(2)}</>
+  if (text.startsWith('✗ ')) return <><X aria-label="Failed:" /> {text.slice(2)}</>
+  return <>{text}</>
 }
 
 // ---------------------------------------------------------------------------
@@ -560,16 +571,16 @@ function ServersTab() {
                     value={editGroupForm.color}
                     onChange={e => setEditGroupForm(f => ({ ...f, color: e.target.value }))}
                   />
-                  <button onClick={handleSaveGroup} className="btn-primary text-xs py-0.5">✓</button>
-                  <button onClick={() => setEditingGroup(null)} className="btn-secondary text-xs py-0.5">✕</button>
+                  <button onClick={handleSaveGroup} className="btn-primary text-xs py-0.5" title="Save" aria-label="Save"><Check /></button>
+                  <button onClick={() => setEditingGroup(null)} className="btn-secondary text-xs py-0.5" title="Cancel" aria-label="Cancel"><X /></button>
                 </>
               ) : (
                 <>
                   <span className="w-3 h-3 rounded-full shrink-0" style={{ background: g.color || '#6b7280' }} />
                   <span className="font-mono">{g.name}</span>
                   <span className="text-text-muted text-xs">{g.server_count} servers</span>
-                  <button onClick={() => startEditGroup(g)} className="text-text-muted hover:text-text-primary text-xs">✎</button>
-                  <button onClick={() => handleDeleteGroup(g.id)} className="text-text-muted hover:text-red text-xs">✕</button>
+                  <button onClick={() => startEditGroup(g)} className="text-text-muted hover:text-text-primary text-xs" title="Edit" aria-label="Edit"><Pencil /></button>
+                  <button onClick={() => handleDeleteGroup(g.id)} className="text-text-muted hover:text-red text-xs" title="Delete" aria-label="Delete"><X /></button>
                 </>
               )}
             </div>
@@ -618,16 +629,16 @@ function ServersTab() {
                     value={editTagForm.color}
                     onChange={e => setEditTagForm(f => ({ ...f, color: e.target.value }))}
                   />
-                  <button onClick={handleSaveTag} className="btn-primary text-xs py-0.5">✓</button>
-                  <button onClick={() => setEditingTag(null)} className="btn-secondary text-xs py-0.5">✕</button>
+                  <button onClick={handleSaveTag} className="btn-primary text-xs py-0.5" title="Save" aria-label="Save"><Check /></button>
+                  <button onClick={() => setEditingTag(null)} className="btn-secondary text-xs py-0.5" title="Cancel" aria-label="Cancel"><X /></button>
                 </>
               ) : (
                 <>
                   <span className="w-3 h-3 rounded-full shrink-0" style={{ background: t.color || '#6366f1' }} />
                   <span className="font-mono">{t.name}</span>
                   <span className="text-text-muted text-xs">{t.server_count ?? 0} servers</span>
-                  <button onClick={() => { setEditingTag(t.id); setEditTagForm({ name: t.name, color: t.color }) }} className="text-text-muted hover:text-text-primary text-xs">✎</button>
-                  <button onClick={() => handleDeleteTag(t.id)} className="text-text-muted hover:text-red text-xs">✕</button>
+                  <button onClick={() => { setEditingTag(t.id); setEditTagForm({ name: t.name, color: t.color }) }} className="text-text-muted hover:text-text-primary text-xs" title="Edit" aria-label="Edit"><Pencil /></button>
+                  <button onClick={() => handleDeleteTag(t.id)} className="text-text-muted hover:text-red text-xs" title="Delete" aria-label="Delete"><X /></button>
                 </>
               )}
             </div>
@@ -786,8 +797,8 @@ function ServersTab() {
                     className="flex items-center gap-2 w-full text-left text-sm font-medium text-text-primary hover:text-cyan transition-colors"
                     onClick={() => { setShowAddSshKey(v => !v); setGeneratedPublicKey(null) }}
                   >
-                    <span className="text-base">🔑</span>
-                    <span>{showAddSshKey ? '▾' : '▸'} Per-server SSH key</span>
+                    <KeyRound className="text-base" />
+                    <span>{showAddSshKey ? <ChevronDown /> : <ChevronRight />} Per-server SSH key</span>
                     <span className="ml-auto text-xs font-normal text-text-muted">optional — overrides the global key</span>
                   </button>
                   {showAddSshKey && (
@@ -813,7 +824,7 @@ function ServersTab() {
                           }}
                           className="btn-secondary text-xs"
                         >
-                          {generatingKey ? 'Generating…' : '⚡ Generate Key Pair'}
+                          {generatingKey ? 'Generating…' : <><Zap /> Generate Key Pair</>}
                         </button>
                         <span className="text-xs text-text-muted">or paste an existing private key below</span>
                       </div>
@@ -836,7 +847,7 @@ function ServersTab() {
                               onClick={() => { navigator.clipboard.writeText(generatedPublicKey); setCopiedPublicKey(true); setTimeout(() => setCopiedPublicKey(false), 2000) }}
                               className="text-xs btn-secondary py-0.5 px-2 shrink-0"
                             >
-                              {copiedPublicKey ? '✓ Copied' : 'Copy'}
+                              {copiedPublicKey ? <><Check /> Copied</> : 'Copy'}
                             </button>
                           </div>
                           <pre className="text-xs font-mono text-text-muted break-all whitespace-pre-wrap">{generatedPublicKey}</pre>
@@ -1010,7 +1021,7 @@ function ServersTab() {
                       {!showSshKeyInput ? (
                         <div className="flex items-center gap-2 flex-wrap">
                           {s.ssh_key_configured && (
-                            <span className="text-xs text-green font-mono">🔑 key set</span>
+                            <span className="text-xs text-green font-mono"><KeyRound /> key set</span>
                           )}
                           <button type="button" className="text-xs text-text-muted hover:text-text-primary" onClick={() => setShowSshKeyInput(true)}>
                             {s.ssh_key_configured ? 'replace' : '+ set key'}
@@ -1068,7 +1079,7 @@ function ServersTab() {
                   <td className="px-3 py-2 font-mono text-text-muted">{s.hostname}</td>
                   <td className="px-3 py-2 font-mono text-text-muted text-xs">
                     <div>{s.username} :{s.ssh_port}</div>
-                    {s.ssh_key_configured && <span className="text-xs text-green" title="Per-server SSH key configured">🔑</span>}
+                    {s.ssh_key_configured && <span className="text-xs text-green" title="Per-server SSH key configured"><KeyRound aria-label="Per-server SSH key configured" /></span>}
                   </td>
                   <td className="px-3 py-2">
                     <div className="flex flex-wrap gap-1">
@@ -1108,7 +1119,7 @@ function ServersTab() {
                         disabled={testing === s.id}
                         className="btn-secondary text-xs py-0.5"
                       >
-                        {testing === s.id ? '…' : testResults[s.id] ? (testResults[s.id].success ? '✓ OK' : '✗ Fail') : 'Test'}
+                        {testing === s.id ? '…' : testResults[s.id] ? (testResults[s.id].success ? <><Check /> OK</> : <><X /> Fail</>) : 'Test'}
                       </button>
                       <button onClick={() => handleDeleteServer(s.id)} className="btn-danger text-xs py-0.5">Del</button>
                     </div>
@@ -1282,7 +1293,7 @@ function ScheduleTab() {
       {health && !health.healthy && (
         <div className="rounded border border-red/40 bg-red/5 px-3 py-2 text-xs space-y-1">
           <p className="font-medium text-red">
-            ⚠ {!health.running ? 'The scheduler is not running.' : 'Some enabled jobs are not scheduled.'}
+            <TriangleAlert /> {!health.running ? 'The scheduler is not running.' : 'Some enabled jobs are not scheduled.'}
           </p>
           {health.issues.map(i => (
             <p key={i.job} className="text-text-muted">
@@ -1384,7 +1395,7 @@ function ScheduleTab() {
             to the schedule above, not the unrelated Maintenance Windows section below. */}
         <div className="flex items-center justify-end gap-3 pt-3 mt-2 border-t border-border/30">
           {error && <span className="text-xs text-red">{error}</span>}
-          {saved && <span className="text-xs text-green">✓ Saved</span>}
+          {saved && <span className="text-xs text-green"><Check /> Saved</span>}
           <button type="submit" className="btn-primary text-sm" disabled={saving || cronInvalid}>{saving ? 'Saving…' : 'Save Schedule'}</button>
         </div>
       </section>
@@ -1581,7 +1592,7 @@ function MaintenanceWeekGrid({ windows, servers, timezone }: { windows: Maintena
 
       {anyOverlap && (
         <p className="text-[10px] text-red mt-1.5">
-          ⚠ Overlapping windows are outlined in red and hatched — hover a block for details.
+          <TriangleAlert /> Overlapping windows are outlined in red and hatched — hover a block for details.
         </p>
       )}
 
@@ -1928,7 +1939,7 @@ function CalendarSubscribeModal({ onClose }: { onClose: () => void }) {
       <div className="bg-surface border border-border rounded-lg w-full max-w-lg" onClick={e => e.stopPropagation()}>
         <div className="p-4 border-b border-border flex items-center justify-between">
           <h3 className="font-mono text-sm text-text-primary">Subscribe in Calendar</h3>
-          <button onClick={onClose} className="text-text-muted hover:text-red">✕</button>
+          <button onClick={onClose} className="text-text-muted hover:text-red" aria-label="Close"><X /></button>
         </div>
 
         <div className="p-4 space-y-4">
@@ -2279,7 +2290,7 @@ function PreferencesTab() {
       <section className="card p-4 space-y-4">
         <h2 className="text-sm font-medium text-text-primary">Auto-Upgrade</h2>
         <div className="px-3 py-2 bg-amber/10 border border-amber/30 rounded text-amber text-xs">
-          ⚠️ Auto-upgrade will automatically install package updates without review. Use with care.
+          <TriangleAlert /> Auto-upgrade will automatically install package updates without review. Use with care.
         </div>
         <label className="flex items-center gap-2 text-sm text-text-muted cursor-pointer">
           <input type="checkbox" checked={form.auto_upgrade_enabled ?? false} onChange={e => setForm(f => ({ ...f, auto_upgrade_enabled: e.target.checked }))} className="w-4 h-4 accent-amber" />
@@ -2474,7 +2485,7 @@ function PreferencesTab() {
       </section>
 
       <div className="flex items-center gap-3">
-        <button type="submit" className="btn-primary" disabled={saving || cronInvalid}>{saving ? 'Saving…' : saved ? '✓ Saved' : 'Save Preferences'}</button>
+        <button type="submit" className="btn-primary" disabled={saving || cronInvalid}>{saving ? 'Saving…' : saved ? <><Check /> Saved</> : 'Save Preferences'}</button>
         {error && <span className="text-xs text-red">{error}</span>}
       </div>
     </form>
@@ -2594,7 +2605,7 @@ function NotificationsTab() {
             </div>
             <div className="col-span-full flex items-center gap-3">
               <button type="button" onClick={sendTestEmail} className="btn-secondary text-xs">Send Test Email</button>
-              {testMsg.email && <span className={`text-xs ${testMsg.email.startsWith('✓') ? 'text-green' : 'text-red'}`}>{testMsg.email}</span>}
+              {testMsg.email && <span className={`text-xs ${testMsg.email.startsWith('✓') ? 'text-green' : 'text-red'}`}><StatusText text={testMsg.email} /></span>}
             </div>
           </div>
         )}
@@ -2614,7 +2625,7 @@ function NotificationsTab() {
             <div className="flex items-center gap-3 flex-wrap">
               <button type="button" onClick={detectChatId} className="btn-secondary text-xs">Detect Chat ID</button>
               <button type="button" onClick={sendTestTelegram} className="btn-secondary text-xs">Send Test Message</button>
-              {testMsg.telegram && <span className={`text-xs ${testMsg.telegram.startsWith('✓') ? 'text-green' : 'text-red'}`}>{testMsg.telegram}</span>}
+              {testMsg.telegram && <span className={`text-xs ${testMsg.telegram.startsWith('✓') ? 'text-green' : 'text-red'}`}><StatusText text={testMsg.telegram} /></span>}
             </div>
             {chatIds.length > 0 && (
               <div className="space-y-1">
@@ -2652,7 +2663,7 @@ function NotificationsTab() {
             </div>
             <div className="flex items-center gap-3 flex-wrap">
               <button type="button" onClick={sendTestSlack} className="btn-secondary text-xs">Send Test Message</button>
-              {testMsg.slack && <span className={`text-xs ${testMsg.slack.startsWith('✓') ? 'text-green' : 'text-red'}`}>{testMsg.slack}</span>}
+              {testMsg.slack && <span className={`text-xs ${testMsg.slack.startsWith('✓') ? 'text-green' : 'text-red'}`}><StatusText text={testMsg.slack} /></span>}
             </div>
           </div>
         )}
@@ -2909,7 +2920,7 @@ function NotificationsTab() {
           </button>
           {testMsg.weekly && (
             <span className={`text-xs font-mono ${testMsg.weekly.startsWith('✓') ? 'text-green' : testMsg.weekly.startsWith('…') ? 'text-text-muted' : 'text-red'}`}>
-              {testMsg.weekly}
+              <StatusText text={testMsg.weekly} />
             </span>
           )}
           <span className="text-xs text-text-muted">
@@ -2919,7 +2930,7 @@ function NotificationsTab() {
       </section>
 
       <div className="flex items-center gap-3">
-        <button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Saving…' : saved ? '✓ Saved' : 'Save Notifications'}</button>
+        <button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Saving…' : saved ? <><Check /> Saved</> : 'Save Notifications'}</button>
         {error && <span className="text-xs text-red">{error}</span>}
       </div>
     </form>
@@ -3276,7 +3287,7 @@ function UsersTab() {
           <div className="bg-surface border border-border rounded-lg w-full max-w-sm" onClick={e => e.stopPropagation()}>
             <div className="p-4 border-b border-border flex items-center justify-between">
               <h3 className="font-mono text-sm text-text-primary">Reset password</h3>
-              <button onClick={() => setResetPwFor(null)} className="text-text-muted hover:text-red">✕</button>
+              <button onClick={() => setResetPwFor(null)} className="text-text-muted hover:text-red" aria-label="Close"><X /></button>
             </div>
             <form onSubmit={submitReset} className="p-4 space-y-4">
               <p className="text-sm text-text-muted">
@@ -3677,7 +3688,7 @@ function ApiTokensSection() {
             parenthetical next to the checkboxes. */}
         {scopes.size === 0 && (
           <p className="text-xs text-amber font-medium">
-            ⚠ No scopes selected — this token will have full admin access. Pick a preset above or check at least one scope to limit it.
+            <TriangleAlert /> No scopes selected — this token will have full admin access. Pick a preset above or check at least one scope to limit it.
           </p>
         )}
       </form>
@@ -3824,7 +3835,7 @@ function BackupTab() {
           <input type="file" accept=".json,application/json" className="hidden" onChange={handleFileChange} disabled={importing} />
         </label>
 
-        {importResult && <p className="text-green text-sm">✓ {importResult}</p>}
+        {importResult && <p className="text-green text-sm"><Check /> {importResult}</p>}
         {importError && <p className="text-red text-sm">{importError}</p>}
       </div>
 
@@ -3863,7 +3874,7 @@ function CsvImport() {
         {loading ? 'Importing…' : 'Import CSV…'}
         <input type="file" accept=".csv,text/csv" className="hidden" onChange={handleFile} disabled={loading} />
       </label>
-      {result && <p className="text-green text-sm">✓ {result}</p>}
+      {result && <p className="text-green text-sm"><Check /> {result}</p>}
       {error && <p className="text-red text-sm">{error}</p>}
     </div>
   )

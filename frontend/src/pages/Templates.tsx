@@ -4,6 +4,7 @@ import { confirmDialog } from '@/hooks/useConfirm'
 import { toast } from '@/hooks/useToast'
 import type { Template, TemplatePackage, Server } from '@/types'
 import Convert from 'ansi-to-html'
+import { Check, Hourglass, LoaderCircle, SkipForward, X } from 'lucide-react'
 
 const ansiConvert = new Convert({ escapeXML: true })
 
@@ -221,7 +222,9 @@ function TemplateDetail({
               <button
                 onClick={() => handleRemovePkg(pkg)}
                 className="text-text-muted hover:text-red text-sm ml-2"
-              >✕</button>
+                title="Remove package"
+                aria-label="Remove package"
+              ><X /></button>
             </div>
           ))}
         </div>
@@ -282,7 +285,7 @@ function CreateTemplateModal({
       <div className="bg-surface border border-border rounded-lg w-full max-w-sm p-4 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="font-mono text-sm text-text-primary">New Template</h2>
-          <button onClick={onClose} className="text-text-muted hover:text-red">✕</button>
+          <button onClick={onClose} className="text-text-muted hover:text-red" aria-label="Close"><X /></button>
         </div>
         <form onSubmit={handleSubmit} className="space-y-3">
           <div>
@@ -385,7 +388,13 @@ function ApplyTemplateModal({ template, onClose }: { template: Template; onClose
   }
 
   const selectedServerObjs = serverList.filter(s => selectedServers.has(s.id))
-  const statusIcon = (s: ServerProgress['status']) => ({ pending: '⏳', running: '⚙️', done: '✓', error: '✗', skipped: '⏭️' }[s])
+  const statusIcon = (s: ServerProgress['status']) => ({
+    pending: <Hourglass aria-label="pending" />,
+    running: <LoaderCircle className="animate-spin" aria-label="running" />,
+    done: <Check aria-label="done" />,
+    error: <X aria-label="error" />,
+    skipped: <SkipForward aria-label="skipped" />,
+  }[s])
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
@@ -393,7 +402,7 @@ function ApplyTemplateModal({ template, onClose }: { template: Template; onClose
         <div className="p-4 border-b border-border flex items-center justify-between">
           <h2 className="font-mono text-sm text-text-primary">Apply Template: {template.name}</h2>
           {(!started || done) && (
-            <button onClick={onClose} className="text-text-muted hover:text-red">✕</button>
+            <button onClick={onClose} className="text-text-muted hover:text-red" aria-label="Close"><X /></button>
           )}
         </div>
 

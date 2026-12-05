@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { reports as reportsApi } from '@/api/client'
 import { formatDate, formatDateTime } from '@/utils/datetime'
+import { Check, Download, X } from 'lucide-react'
 
 type ReportTab = 'coverage' | 'success' | 'sla'
 
@@ -132,7 +133,7 @@ function PatchCoverageReport() {
           )}
           className="btn-secondary text-xs"
         >
-          ↓ Download CSV
+          <Download /> Download CSV
         </button>
       </div>
 
@@ -152,9 +153,9 @@ function PatchCoverageReport() {
               <tr key={s.hostname} className="hover:bg-surface/50">
                 <td className="px-3 py-1.5 text-text-primary">{s.server}</td>
                 <td className="px-3 py-1.5 text-text-muted">{formatDateTime(s.last_check)}</td>
-                <td className="px-3 py-1.5 text-center">{s.in_24h ? '✓' : '—'}</td>
-                <td className="px-3 py-1.5 text-center">{s.in_7d ? '✓' : '—'}</td>
-                <td className="px-3 py-1.5 text-center">{s.in_30d ? '✓' : '—'}</td>
+                <td className="px-3 py-1.5 text-center">{s.in_24h ? <Check aria-label="yes" /> : '—'}</td>
+                <td className="px-3 py-1.5 text-center">{s.in_7d ? <Check aria-label="yes" /> : '—'}</td>
+                <td className="px-3 py-1.5 text-center">{s.in_30d ? <Check aria-label="yes" /> : '—'}</td>
               </tr>
             ))}
           </tbody>
@@ -213,7 +214,7 @@ function UpgradeSuccessReport() {
           )}
           className="btn-secondary text-xs"
         >
-          ↓ Download CSV
+          <Download /> Download CSV
         </button>
       </div>
 
@@ -301,7 +302,7 @@ function SecuritySlaReport() {
           )}
           className="btn-secondary text-xs"
         >
-          ↓ Download CSV
+          <Download /> Download CSV
         </button>
       </div>
 
@@ -324,7 +325,7 @@ function SecuritySlaReport() {
                 <td className="px-3 py-1.5 text-text-muted">{s.cleared_at ? formatDate(s.cleared_at) : (s.first_security_seen ? <span className="text-amber">still pending</span> : '—')}</td>
                 <td className="px-3 py-1.5 text-right text-text-primary">{s.days_to_clear ?? '—'}</td>
                 <td className="px-3 py-1.5 text-center">
-                  {s.in_sla === null ? '—' : s.in_sla ? <span className="text-green">✓</span> : <span className="text-red">✗</span>}
+                  {s.in_sla === null ? '—' : s.in_sla ? <span className="text-green"><Check aria-label="within SLA" /></span> : <span className="text-red"><X aria-label="outside SLA" /></span>}
                 </td>
               </tr>
             ))}

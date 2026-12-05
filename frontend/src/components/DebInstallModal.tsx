@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import Convert from 'ansi-to-html'
 import { servers as serversApi, createInstallDebWebSocket } from '@/api/client'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
+import { Check, X } from 'lucide-react'
 
 const ansiConvert = new Convert({ escapeXML: true })
 
@@ -243,14 +244,14 @@ export default function DebInstallModal({ serverId, onClose }: Props) {
                 <div className={`rounded px-3 py-2 text-xs ${validationResult.valid ? 'bg-green/10 border border-green/30 text-green' : 'bg-red-500/10 border border-red-500/30 text-red-400'}`}>
                   {validationResult.valid ? (
                     <>
-                      <span className="font-medium">✓ Valid</span>
+                      <span className="font-medium"><Check /> Valid</span>
                       {' — '}{validationResult.filename}
                       {validationResult.content_length != null && (
                         <> ({(validationResult.content_length / 1024 / 1024).toFixed(1)} MB)</>
                       )}
                     </>
                   ) : (
-                    <><span className="font-medium">✗</span> {validationResult.error}</>
+                    <><X className="font-medium" /> {validationResult.error}</>
                   )}
                 </div>
               )}
@@ -309,7 +310,7 @@ export default function DebInstallModal({ serverId, onClose }: Props) {
               )}
               {phase === 'done' && success !== null && (
                 <div className={`text-xs font-medium ${success ? 'text-green' : 'text-red-400'}`}>
-                  {success ? '✓ ' : '✗ '}{statusMsg}
+                  {success ? <Check aria-label="Succeeded:" /> : <X aria-label="Failed:" />} {statusMsg}
                 </div>
               )}
               <div

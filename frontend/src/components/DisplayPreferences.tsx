@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useAuthStore } from '@/hooks/useAuth'
 import { useDashboardPrefs, SECTIONS, BUTTONS, NAV_PAGES } from '@/hooks/useDashboardPrefs'
+import { ArrowDown, ArrowUp } from 'lucide-react'
 
 const SORT_OPTIONS = [
   { value: 'name',    label: 'Name' },
@@ -87,7 +88,7 @@ export default function DisplayPreferences() {
                   aria-label={`Move ${s.label} up`}
                   title="Move up"
                 >
-                  ↑
+                  <ArrowUp />
                 </button>
                 <button
                   type="button"
@@ -97,7 +98,7 @@ export default function DisplayPreferences() {
                   aria-label={`Move ${s.label} down`}
                   title="Move down"
                 >
-                  ↓
+                  <ArrowDown />
                 </button>
               </li>
             )

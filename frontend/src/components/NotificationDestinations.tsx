@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { notifications as notifApi, type NotificationDestination } from '@/api/client'
 import { toast } from '@/hooks/useToast'
 import { confirmDialog } from '@/hooks/useConfirm'
+import { X } from 'lucide-react'
 
 const TYPES = ['discord', 'mattermost', 'ntfy', 'webhook', 'pagerduty', 'opsgenie'] as const
 
@@ -68,7 +69,7 @@ export default function NotificationDestinations() {
               <span className="text-text-primary">{d.name}</span>
               <span className="text-text-muted truncate flex-1">{d.events || 'all events'}</span>
               <button type="button" onClick={() => test(d)} className="btn-secondary text-xs py-0.5">Test</button>
-              <button type="button" onClick={() => remove(d)} aria-label={`Delete destination ${d.name}`} title="Delete" className="text-text-muted hover:text-red">✕</button>
+              <button type="button" onClick={() => remove(d)} aria-label={`Delete destination ${d.name}`} title="Delete" className="text-text-muted hover:text-red"><X /></button>
             </div>
           ))}
         </div>

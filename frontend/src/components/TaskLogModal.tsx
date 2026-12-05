@@ -7,6 +7,7 @@ import { usePolling } from '@/hooks/usePolling'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { confirmDialog } from '@/hooks/useConfirm'
 import { formatDateTime, parseServerDate } from '@/utils/datetime'
+import { TriangleAlert } from 'lucide-react'
 
 const ansiConvert = new Convert({ escapeXML: true })
 
@@ -185,7 +186,7 @@ export default function TaskLogModal({ taskId, onClose }: Props) {
         {/* Interrupted / detail note — always shown honestly, never folded into "success" */}
         {task?.status === 'interrupted' && (
           <div className="px-4 py-2 bg-red/10 border-b border-red/30 text-xs text-red">
-            ⚠ Interrupted by an apt-ui restart — its progress and any in-flight SSH work were lost.
+            <TriangleAlert /> Interrupted by an apt-ui restart — its progress and any in-flight SSH work were lost.
             {task.detail ? ` ${task.detail}` : ''}
           </div>
         )}

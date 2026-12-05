@@ -8,12 +8,14 @@ All notable changes to apt-ui are documented here.
 
 ### Added
 
-- **Put servers in your own order** ([#110](https://github.com/mzac/apt-ui/issues/110)). The dashboard has a new **Sort: Custom** option. In it, admins get ▲ / ▼ buttons on each server card and list row to move it up or down. The order is saved on the server, so every user sees the same one, and it is included in the JSON config export and import. Existing servers start in name order and new servers go to the end. The other sort options work as before.
+- **Put servers in your own order** ([#110](https://github.com/mzac/apt-ui/issues/110)). The dashboard has a new **Sort: Custom** option. In it, admins get up / down arrow buttons on each server card and list row to move it up or down. The order is saved on the server, so every user sees the same one, and it is included in the JSON config export and import. Existing servers start in name order and new servers go to the end. The other sort options work as before.
 - **See the commands apt-ui runs** ([#110](https://github.com/mzac/apt-ui/issues/110)). A new **Commands** tab on each server page lists the exact shell commands apt-ui uses on that host: the update check, upgrade, dist-upgrade, selected-package upgrade, autoremove and reboot. Each has a copy button, so you can try one yourself over SSH. The list is built by the same code that runs the commands, so it always matches. It is read-only: nothing on the page can change or run a command.
 
 ### Changed
 
 - **Manual upgrades now follow your config-file setting.** **Settings → Schedule → Config file handling** decides what happens when an update ships a new version of a config file you have edited. Until now only scheduled auto-upgrades, rollouts and selected-package upgrades used it. The **Upgrade** / **Dist-upgrade** buttons, **Upgrade All** and API upgrades always kept your edited files. Every upgrade now uses the setting. Nothing changes if you never touched it: the default is still to keep your files. If you set it to "Always take new config files", manual upgrades will now replace edited config files too.
+
+- **Icons instead of emoji** ([#110](https://github.com/mzac/apt-ui/issues/110)). The emoji and symbol characters used as icons across the interface (`🕒 EOL`, `💾 /boot`, `⚠ drift`, `🐳 docker`, `↻ reboot`, `✎`, `▭ Cards` / `≣ List`, the per-distro emoji and so on) are now drawn with one consistent line-icon set ([Lucide](https://lucide.dev)). Icons take the colour of the text around them and look the same in every browser and OS, where emoji used to render differently on each platform. Hover text and screen-reader labels are unchanged, and icon-only buttons that had none (edit, close, save/cancel on group and tag rows) now have one. Arrows that are data rather than icons stay as text: the `12↑` update count, the `old → new` version change, and the `✓ / ✗` markers inside streamed terminal output.
 
 ### Fixed
 

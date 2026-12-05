@@ -11,6 +11,7 @@ import type {
 } from '@/types'
 import { formatDate } from '@/utils/datetime'
 import Convert from 'ansi-to-html'
+import { ArrowRight, Check, ChevronDown, ChevronRight, Download, LoaderCircle, X } from 'lucide-react'
 
 const ansiConvert = new Convert({ escapeXML: true })
 
@@ -303,7 +304,7 @@ export default function Security() {
               disabled={!data || data.length === 0}
               className="btn-secondary text-xs disabled:opacity-50"
             >
-              ↓ CSV
+              <Download /> CSV
             </button>
           </div>
         </div>
@@ -405,7 +406,7 @@ function ExpandableCveRow({
         className="hover:bg-surface/50 cursor-pointer"
         onClick={onToggle}
       >
-        <td className="px-3 py-1.5 text-text-muted/70 select-none">{isOpen ? '▾' : '▸'}</td>
+        <td className="px-3 py-1.5 text-text-muted/70 select-none">{isOpen ? <ChevronDown /> : <ChevronRight />}</td>
         <td className="px-3 py-1.5">
           <a
             href={cveLink}
@@ -444,7 +445,7 @@ function ExpandableCveRow({
           {row.status === 'fixed' && (
             row.mttr_hours != null ? (
               <span className="ml-1.5 text-green/80 text-[10px]" title="Time to remediate — first seen to fully resolved fleet-wide">
-                ✓ {formatMttr(row.mttr_hours)}
+                <Check /> {formatMttr(row.mttr_hours)}
               </span>
             ) : row.mttr_note ? (
               <span className="ml-1.5 text-text-muted/50 text-[10px]" title={row.mttr_note}>MTTR n/a</span>
@@ -498,7 +499,7 @@ function ExpandableCveRow({
                             to={`/servers/${s.id}?tab=packages`}
                             className="text-cyan hover:underline"
                           >
-                            View packages →
+                            View packages <ArrowRight />
                           </Link>
                         </td>
                       </tr>
@@ -686,7 +687,7 @@ function RemediateEverywhereModal({ identifier, servers, onClose }: {
       <div className="bg-surface border border-border rounded-lg w-full max-w-2xl max-h-[85vh] flex flex-col">
         <div className="p-4 border-b border-border flex items-center justify-between">
           <h2 className="font-mono text-sm text-text-primary">Remediate {identifier} everywhere</h2>
-          <button onClick={onClose} className="text-text-muted hover:text-red">✕</button>
+          <button onClick={onClose} className="text-text-muted hover:text-red" aria-label="Close"><X /></button>
         </div>
         <div className="p-4 space-y-3 overflow-y-auto">
           {!started ? (
@@ -720,9 +721,9 @@ function RemediateEverywhereModal({ identifier, servers, onClose }: {
                       : states[s.server_id] === 'error' ? 'text-red'
                       : 'text-cyan animate-pulse'
                     }>
-                      {states[s.server_id] === 'done' ? '✓ done'
-                        : states[s.server_id] === 'error' ? '✗ error'
-                        : '● running'}
+                      {states[s.server_id] === 'done' ? <><Check /> done</>
+                        : states[s.server_id] === 'error' ? <><X /> error</>
+                        : <><LoaderCircle className="animate-spin" /> running</>}
                     </span>
                   </div>
                   {(lines[s.server_id] || []).length > 0 && (
@@ -797,7 +798,7 @@ function ServerTable({ rows }: { rows: CveInventoryRow[] }) {
             return (
               <Fragment key={s.id}>
                 <tr className="hover:bg-surface/50 cursor-pointer" onClick={() => toggle(s.id)}>
-                  <td className="px-3 py-1.5 text-text-muted/70 select-none">{isOpen ? '▾' : '▸'}</td>
+                  <td className="px-3 py-1.5 text-text-muted/70 select-none">{isOpen ? <ChevronDown /> : <ChevronRight />}</td>
                   <td className="px-3 py-1.5 text-text-primary">{s.name}</td>
                   <td className="px-3 py-1.5 text-text-muted">{s.hostname}</td>
                   <td className="px-3 py-1.5 text-right text-text-primary">{s.cve_count}</td>
@@ -813,7 +814,7 @@ function ServerTable({ rows }: { rows: CveInventoryRow[] }) {
                   </td>
                   <td className="px-3 py-1.5 text-right" onClick={e => e.stopPropagation()}>
                     <Link to={`/servers/${s.id}?tab=packages`} className="text-cyan hover:underline">
-                      Packages →
+                      Packages <ArrowRight />
                     </Link>
                   </td>
                 </tr>

@@ -6,6 +6,7 @@ import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { confirmDialog } from '@/hooks/useConfirm'
 import { relativeTime } from '@/utils/datetime'
 import Convert from 'ansi-to-html'
+import { Check, CircleStop, Hourglass, LoaderCircle, SkipForward, X } from 'lucide-react'
 
 const ansiConvert = new Convert({ escapeXML: true })
 
@@ -195,8 +196,11 @@ export default function AutoremoveAllModal({ servers, onClose }: Props) {
     }
   }
 
-  const statusIcon = (s: ServerProgress['status']) =>
-    ({ pending: '⏳', running: '⚙️', done: '✓', error: '✗', skipped: '⏭️', cancelled: '⏹️' }[s])
+  // Icon per server state; aria-label keeps the state readable without the glyph.
+  const statusIcon = (s: ServerProgress['status']) => {
+    const Icon = { pending: Hourglass, running: LoaderCircle, done: Check, error: X, skipped: SkipForward, cancelled: CircleStop }[s]
+    return <Icon className={s === 'running' ? 'animate-spin' : undefined} aria-label={s} />
+  }
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
@@ -215,7 +219,7 @@ export default function AutoremoveAllModal({ servers, onClose }: Props) {
               </button>
             )}
             {(!started || done) && (
-              <button onClick={handleClose} className="text-text-muted hover:text-red">✕</button>
+              <button onClick={handleClose} className="text-text-muted hover:text-red" aria-label="Close"><X /></button>
             )}
           </div>
         </div>
@@ -319,7 +323,7 @@ export default function AutoremoveAllModal({ servers, onClose }: Props) {
                     }`}
                     style={{ borderColor: active ? borderColor : undefined }}
                   >
-                    <span>{statusIcon(p?.status || 'pending')}</span>
+                    {statusIcon(p?.status || 'pending')}
                     <span className="truncate max-w-[100px]">{s.name}</span>
                   </button>
                 )
@@ -345,7 +349,7 @@ export default function AutoremoveAllModal({ servers, onClose }: Props) {
             {done && (
               <div className="space-y-2">
                 {runCancelled && (
-                  <p className="text-xs text-text-muted">⏹️ Run stopped — servers not yet started were skipped.</p>
+                  <p className="text-xs text-text-muted"><CircleStop /> Run stopped — servers not yet started were skipped.</p>
                 )}
                 <button onClick={handleClose} className="btn-primary">Done</button>
               </div>

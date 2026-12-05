@@ -7,6 +7,7 @@ import { useAuthStore } from '@/hooks/useAuth'
 // as local time here — which printed literal negative ages ("-14341s ago") and
 // clamped hours-old events to "just now".
 import { formatDateTime, parseServerDate, relativeTime } from '@/utils/datetime'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, LoaderCircle, X } from 'lucide-react'
 
 type HistoryItem = UpdateHistory & { server_name: string }
 
@@ -186,7 +187,7 @@ function UpdateHistory() {
                         item.status === 'error' ? 'text-red' :
                         item.status === 'running' ? 'text-cyan' : 'text-text-muted'
                       }>
-                        {item.status === 'success' ? '✓' : item.status === 'error' ? '✗' : '⚙'} {item.status}
+                        {item.status === 'success' ? <Check /> : item.status === 'error' ? <X /> : <LoaderCircle className={item.status === 'running' ? 'animate-spin' : ''} />} {item.status}
                       </span>
                     </td>
                     <td className="px-3 py-2 text-text-muted">
@@ -197,7 +198,7 @@ function UpdateHistory() {
                       {relativeTime(item.started_at)}
                     </td>
                     <td className="px-3 py-2 text-text-muted">{item.initiated_by}</td>
-                    <td className="px-3 py-2 text-text-muted">{expanded === item.id ? '▲' : '▼'}</td>
+                    <td className="px-3 py-2 text-text-muted">{expanded === item.id ? <ChevronUp aria-label="Collapse" /> : <ChevronDown aria-label="Expand" />}</td>
                   </tr>
                   {expanded === item.id && (
                     <tr className="border-b border-border bg-bg">
@@ -240,7 +241,7 @@ function UpdateHistory() {
             disabled={page === 1}
             className="btn-secondary text-xs"
           >
-            ← Prev
+            <ChevronLeft /> Prev
           </button>
           <span className="text-sm text-text-muted font-mono">
             Page {page} of {totalPages}
@@ -250,7 +251,7 @@ function UpdateHistory() {
             disabled={page === totalPages}
             className="btn-secondary text-xs"
           >
-            Next →
+            Next <ChevronRight />
           </button>
         </div>
       )}
@@ -325,8 +326,8 @@ function NotificationHistory() {
                     <td className="px-3 py-2 text-text-primary max-w-xs truncate" title={item.summary}>{item.summary}</td>
                     <td className="px-3 py-2">
                       {item.success
-                        ? <span className="text-green">✓</span>
-                        : <span className="text-red" title={item.error_message ?? undefined}>✗</span>}
+                        ? <span className="text-green"><Check aria-label="Sent" /></span>
+                        : <span className="text-red" title={item.error_message ?? undefined}><X aria-label="Failed" /></span>}
                     </td>
                   </tr>
                 ))}
@@ -335,9 +336,9 @@ function NotificationHistory() {
           </div>
           {totalPages > 1 && (
             <div className="flex items-center justify-center gap-2">
-              <button disabled={page <= 1} onClick={() => patchParams({ n_page: page - 1 <= 1 ? undefined : String(page - 1) })} className="btn-secondary text-xs">← Prev</button>
+              <button disabled={page <= 1} onClick={() => patchParams({ n_page: page - 1 <= 1 ? undefined : String(page - 1) })} className="btn-secondary text-xs"><ChevronLeft /> Prev</button>
               <span className="text-sm text-text-muted font-mono">Page {page} of {totalPages}</span>
-              <button disabled={page >= totalPages} onClick={() => patchParams({ n_page: String(page + 1) })} className="btn-secondary text-xs">Next →</button>
+              <button disabled={page >= totalPages} onClick={() => patchParams({ n_page: String(page + 1) })} className="btn-secondary text-xs">Next <ChevronRight /></button>
             </div>
           )}
         </>
@@ -537,9 +538,9 @@ function SshAuditHistory() {
           </div>
           {totalPages > 1 && (
             <div className="flex items-center justify-center gap-2">
-              <button onClick={() => patchParams({ s_page: page - 1 <= 1 ? undefined : String(page - 1) })} disabled={page <= 1} className="btn-secondary text-xs">← Prev</button>
+              <button onClick={() => patchParams({ s_page: page - 1 <= 1 ? undefined : String(page - 1) })} disabled={page <= 1} className="btn-secondary text-xs"><ChevronLeft /> Prev</button>
               <span className="text-sm text-text-muted font-mono">Page {page} of {totalPages}</span>
-              <button onClick={() => patchParams({ s_page: String(Math.min(totalPages, page + 1)) })} disabled={page >= totalPages} className="btn-secondary text-xs">Next →</button>
+              <button onClick={() => patchParams({ s_page: String(Math.min(totalPages, page + 1)) })} disabled={page >= totalPages} className="btn-secondary text-xs">Next <ChevronRight /></button>
             </div>
           )}
         </>
@@ -641,9 +642,9 @@ function AuthEventsHistory() {
           </div>
           {totalPages > 1 && (
             <div className="flex items-center justify-center gap-2">
-              <button onClick={() => patchParams({ a_page: page - 1 <= 1 ? undefined : String(page - 1) })} disabled={page <= 1} className="btn-secondary text-xs">← Prev</button>
+              <button onClick={() => patchParams({ a_page: page - 1 <= 1 ? undefined : String(page - 1) })} disabled={page <= 1} className="btn-secondary text-xs"><ChevronLeft /> Prev</button>
               <span className="text-sm text-text-muted font-mono">Page {page} of {totalPages}</span>
-              <button onClick={() => patchParams({ a_page: String(Math.min(totalPages, page + 1)) })} disabled={page >= totalPages} className="btn-secondary text-xs">Next →</button>
+              <button onClick={() => patchParams({ a_page: String(Math.min(totalPages, page + 1)) })} disabled={page >= totalPages} className="btn-secondary text-xs">Next <ChevronRight /></button>
             </div>
           )}
         </>
