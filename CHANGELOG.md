@@ -4,6 +4,14 @@ All notable changes to apt-ui are documented here.
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- **"No pending updates" on hosts with a non-English locale** ([#108](https://github.com/mzac/apt-ui/issues/108)). apt translates its output, and apt-ui reads that output to find updates. On a host set to, say, `LANG=de_DE.UTF-8`, `apt list --upgradable` prints `[aktualisierbar von: …]` instead of `[upgradable from: …]`, so nothing matched and the server looked fully patched. Commands apt-ui runs now use `LC_ALL=C`, so the output is always English, and the update list is also read without depending on that label. One visible effect: upgrade and install logs from those hosts now show in English. Your own pre/post-upgrade hooks and the fleet command runner keep the host's language.
+
+---
+
 ## [2026.11.22-01] — 2026-11-22
 
 ### Added

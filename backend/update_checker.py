@@ -27,8 +27,13 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 # Matches: name/repo[,repo...] version arch [upgradable from: old_ver] [(phased%)]
+# Commands run under LC_ALL=C (ssh_manager.C_LOCALE_PREFIX), but the bracket
+# label is matched loosely anyway — `[aktualisierbar von: …]`, `[pouvant être mis
+# à jour depuis : …]` — so a host where the locale override doesn't take still
+# lists its updates instead of silently reporting none (issue #108). The label
+# never contains ':'; the version after it may (epochs: `1:2.3-4`).
 _APT_LINE_RE = re.compile(
-    r"^(?P<name>[^/]+)/(?P<repos>\S+)\s+(?P<new_ver>\S+)\s+\S+\s+\[upgradable from:\s+(?P<old_ver>[^\]]+)\]"
+    r"^(?P<name>[^/]+)/(?P<repos>\S+)\s+(?P<new_ver>\S+)\s+\S+\s+\[[^\]:]+:\s*(?P<old_ver>[^\]]+)\]"
     r"(?:\s+\((?P<phased>\d+)%\))?"
 )
 
