@@ -15,6 +15,10 @@ All notable changes to apt-ui are documented here.
 
 - **Manual upgrades now follow your config-file setting.** **Settings → Schedule → Config file handling** decides what happens when an update ships a new version of a config file you have edited. Until now only scheduled auto-upgrades, rollouts and selected-package upgrades used it. The **Upgrade** / **Dist-upgrade** buttons, **Upgrade All** and API upgrades always kept your edited files. Every upgrade now uses the setting. Nothing changes if you never touched it: the default is still to keep your files. If you set it to "Always take new config files", manual upgrades will now replace edited config files too.
 
+### Fixed
+
+- **"No pending updates" on hosts with a non-English locale** ([#108](https://github.com/mzac/apt-ui/issues/108)). apt translates its output, and apt-ui reads that output to find updates. On a host set to, say, `LANG=de_DE.UTF-8`, `apt list --upgradable` prints `[aktualisierbar von: …]` instead of `[upgradable from: …]`, so nothing matched and the server looked fully patched. Commands apt-ui runs now use `LC_ALL=C`, so the output is always English, and the update list is also read without depending on that label. One visible effect: upgrade and install logs from those hosts now show in English. Your own pre/post-upgrade hooks and the fleet command runner keep the host's language.
+
 ---
 
 ## [2026.11.22-01] — 2026-11-22

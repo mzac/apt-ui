@@ -1202,7 +1202,7 @@ async def fleet_run_command(
     async def _run_one(s: Server):
         async with sem:
             try:
-                r = await run_command(s, command, timeout=30)
+                r = await run_command(s, command, timeout=30, c_locale=False)  # shown as-is, never parsed
                 out = (r.stdout or "") + (("\n" + r.stderr) if r.stderr else "")
                 return s.name, out.strip(), r.exit_code
             except Exception as exc:
