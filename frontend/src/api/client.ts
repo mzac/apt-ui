@@ -231,6 +231,7 @@ export interface AuthEvent {
 export interface ServerCommands {
   connection: string
   conffile_action: string  // configured policy (Settings → Schedule), used by every upgrade
+  locale_prefix: string    // prepended to every command so apt's output is untranslated (#108)
   sections: {
     title: string
     description: string | null

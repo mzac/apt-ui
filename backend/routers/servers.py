@@ -700,6 +700,7 @@ async def server_commands(
     Built by the same functions the real code paths call, so it can't drift
     from what actually runs. Nothing here is editable or executable.
     """
+    from backend.ssh_manager import C_LOCALE_PREFIX
     from backend.update_checker import check_commands
     from backend.upgrade_manager import (
         _build_upgrade_command, build_autoremove_command, build_selective_command,
@@ -720,6 +721,8 @@ async def server_commands(
     return {
         "connection": f"ssh -p {server.ssh_port} {server.username}@{server.hostname}",
         "conffile_action": conffile_action,
+        # Prepended by run_command / run_command_stream to every command below (issue #108).
+        "locale_prefix": C_LOCALE_PREFIX.strip(),
         "sections": [
             {
                 "title": "Update check",

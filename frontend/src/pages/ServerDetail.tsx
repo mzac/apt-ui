@@ -2350,6 +2350,8 @@ function CommandsTab({ serverId }: { serverId: number }) {
           The <span className="font-mono">sudo $(…)</span> part checks whether sudo lets apt-ui set
           <span className="font-mono"> DEBIAN_FRONTEND</span> and leaves it out when it doesn't.
           Conffile policy: <span className="font-mono text-text-primary">{data.conffile_action}</span> (Settings → Schedule).
+          Each command runs after <span className="font-mono text-text-primary">{data.locale_prefix}</span>,
+          so apt's output is in English whatever the host's language.
           Every command that actually ran is recorded under History → SSH Audit Log, and pre/post-upgrade hooks are under Settings → Hooks.
         </p>
       </div>
