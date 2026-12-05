@@ -310,7 +310,7 @@ export default function DebInstallModal({ serverId, onClose }: Props) {
               )}
               {phase === 'done' && success !== null && (
                 <div className={`text-xs font-medium ${success ? 'text-green' : 'text-red-400'}`}>
-                  {success ? <Check /> : <X />} {statusMsg}
+                  {success ? <Check aria-label="Succeeded:" /> : <X aria-label="Failed:" />} {statusMsg}
                 </div>
               )}
               <div

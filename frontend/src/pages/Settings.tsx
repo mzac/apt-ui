@@ -61,10 +61,12 @@ function formDiffers<T extends object>(base: T | null, form: Partial<T>): boolea
 }
 
 /** Test-send results are kept as strings that start with ✓ / ✗ (callers colour
- *  by that prefix); render the marker as an icon instead (issue #110). */
+ *  by that prefix); render the marker as an icon instead (issue #110). Lucide hides an
+ *  unlabelled icon from screen readers, so the label carries the outcome —
+ *  a failure is otherwise just a bare exception string. */
 function StatusText({ text }: { text: string }) {
-  if (text.startsWith('✓ ')) return <><Check /> {text.slice(2)}</>
-  if (text.startsWith('✗ ')) return <><X /> {text.slice(2)}</>
+  if (text.startsWith('✓ ')) return <><Check aria-label="Succeeded:" /> {text.slice(2)}</>
+  if (text.startsWith('✗ ')) return <><X aria-label="Failed:" /> {text.slice(2)}</>
   return <>{text}</>
 }
 
