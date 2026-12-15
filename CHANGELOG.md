@@ -4,6 +4,18 @@ All notable changes to apt-ui are documented here.
 
 ---
 
+## [2026.12.14-01] — 2026-12-14
+
+Dependency refresh. No behaviour changes.
+
+### Changed
+
+- **Backend dependencies updated**: cryptography 51.0.1 (was 50.0.2), FastAPI 0.167, uvicorn 0.56, SQLAlchemy 2.1.10, asyncssh 2.24.2, bcrypt 5.1, pyotp 2.12.5. Per-server SSH keys and TOTP secrets encrypted under the previous release still decrypt — checked by upgrading a database written by 2026.12.05-01 in place. cryptography 51 deprecates DSA, so asyncssh logs a one-off `CryptographyDeprecationWarning` at startup; it is harmless.
+- **Frontend dependencies updated**: Vite 8.4.2, `@vitejs/plugin-react` 6.3.1, recharts 3.11.3, lucide-react 1.90.
+- Both base images (`python:3.15-slim`, `node:26-alpine`) moved to their latest digests.
+
+---
+
 ## [2026.12.05-01] — 2026-12-05
 
 Fixes "No pending updates" on hosts with a non-English locale ([#108](https://github.com/mzac/apt-ui/issues/108)) and adds the suggestions from [#110](https://github.com/mzac/apt-ui/issues/110): a shared custom server order, a read-only Commands tab and SVG icons.
