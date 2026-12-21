@@ -1,8 +1,8 @@
 # Direct dependencies with loose lower bounds — the file to edit.
 # backend/requirements.txt is the hash-locked resolution of this file and is
 # what the Docker image installs. After changing anything here run `make lock`.
-fastapi>=0.167.0
-uvicorn[standard]>=0.56.0
+fastapi>=0.168.3
+uvicorn[standard]>=0.58.0
 sqlalchemy[asyncio]>=2.1.10
 aiosqlite>=0.22.1
 bcrypt>=5.1.0
@@ -11,8 +11,8 @@ asyncssh>=2.24.2
 apscheduler>=3.11.3
 aiosmtplib>=5.1.2
 httpx>=0.29.0
-python-multipart>=0.0.32
+python-multipart>=0.0.36
 cryptography>=51.0.1
-prometheus-client>=0.20.0
+prometheus-client>=0.27.0
 pyotp>=2.12.5
-qrcode[pil]>=8.2
+qrcode[pil]>=8.3.1
