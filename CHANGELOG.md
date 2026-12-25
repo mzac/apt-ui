@@ -4,6 +4,23 @@ All notable changes to apt-ui are documented here.
 
 ---
 
+## [2026.12.25-01] — 2026-12-25
+
+Dependency refresh and two security alerts. No behaviour changes.
+
+### Security
+
+- **es-toolkit 1.49.0 → 1.54.0** (high, pulled in by recharts). Its `compat` `template` function could compile attacker-controlled options into executable code. apt-ui never calls it, but the fixed version is now locked.
+- **Pillow removed** (medium, [GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9), no fixed release yet). It was installed only through the `qrcode[pil]` extra, and apt-ui renders the 2FA QR code as SVG, which doesn't use it. Dropping the extra removes the library from the image.
+
+### Changed
+
+- **Backend:** fastapi 0.168.3, uvicorn 0.58.0, python-multipart 0.0.36, prometheus-client 0.27.0, qrcode 8.3.1.
+- **Frontend:** vite 8.4.4, typescript 7.1.2, react-router-dom 7.18.8, lucide-react 1.94.0, postcss 8.5.35, @types/react 19.3.4.
+- **Base image:** newer pinned Node build image.
+
+---
+
 ## [2026.12.14-01] — 2026-12-14
 
 Dependency refresh. No behaviour changes.
